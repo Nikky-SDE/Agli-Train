@@ -1,5 +1,6 @@
 """Runs the page, the API and the watcher on this computer. No AWS needed.
 
+Build the page once: cd frontend && npm ci && npm run build
 Run: python3 local_server.py, then open http://localhost:8000
 Email alerts are printed here. The alert code is "local".
 For live trains put RAILCORE_KEY=... in a file named .env next to this one.
@@ -13,6 +14,7 @@ import threading
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parent
+PAGE = ROOT / "frontend" / "dist"
 sys.path.insert(0, str(ROOT / "backend"))
 os.environ.setdefault("ALERT_CODE", "local")
 if (ROOT / ".env").exists():
@@ -56,7 +58,9 @@ def watch():
 
 
 if __name__ == "__main__":
+    if not (PAGE / "index.html").exists():
+        print("The page is not built yet. The API works, but for the page run: cd frontend && npm ci && npm run build", flush=True)
     threading.Thread(target=watch, daemon=True).start()
     print(f"Agli Train on http://localhost:{PORT}", flush=True)
-    serve = functools.partial(Handler, directory=str(ROOT / "frontend"))
+    serve = functools.partial(Handler, directory=str(PAGE))
     http.server.ThreadingHTTPServer(("127.0.0.1", PORT), serve).serve_forever()

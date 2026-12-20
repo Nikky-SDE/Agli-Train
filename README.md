@@ -61,7 +61,9 @@ Reproduce it with `python3 analysis/backtest.py`.
 
 ## The page
 
-The railway behind the page is a 3D scene drawn with three.js. The fog thickens as the chance falls, the signal shows the state, and the station board shows the last reported stop. The page says all of this in words too, in English or Hindi, works without WebGL, and holds still for people who ask their device for reduced motion.
+The page is a React and TypeScript app. The rail yard behind it is the data, drawn in 3D with React Three Fiber. Each coach is one recorded winter night, parked on the siding for the time the train came in. Blue coaches left enough time to change, orange ones did not, and the yellow train between them is the one to catch. Point at a coach to see its date and arrival. Change your walking time and the coaches regroup. Scrolling the front page flies the camera through the same yard, step by step. During a watched trip the yard follows the same live range as the chart. The fog thickens as the chance falls, and the signal shows the state.
+
+The page says all of this in words too, in English or Hindi. The 3D code loads separately, after the page works. Without WebGL or with data saver on, a flat drawing takes its place. The yard lowers its own detail on slow devices (add `?quality=low`, `medium` or `high` to the address to fix it) and holds still for people who ask for reduced motion.
 
 ## AWS
 
@@ -77,12 +79,16 @@ Conditional writes in DynamoDB mean a repeated run sends one email, not two.
 
 ## Run it on a laptop
 
-Needs Python 3.11 or newer and nothing else.
+Needs Python 3.11 or newer, and Node 22.12 or newer to build the page.
 
 ```
+(cd frontend && npm ci && npm run build)
 python3 local_server.py                  # open http://localhost:8000
 python3 -m unittest discover -s tests
+(cd frontend && npm test)
 ```
+
+To work on the page, keep `local_server.py` running and start `npm run dev` in `frontend`.
 
 Emails are printed in the terminal. The local alert code is `local`.
 
@@ -96,7 +102,7 @@ Open CloudShell in `ap-south-1`, clone this repository and run:
 ./deploy.sh
 ```
 
-It asks for an email address and an optional RailCore key, then prints the page address and an alert code. Only trips started with that code send email. Click the confirmation link AWS sends. If the very first deploy fails, run `sam delete --stack-name agli-train --region ap-south-1` before trying again. The same command removes everything afterwards.
+It builds the page with npm, so CloudShell needs Node 22.12 or newer (`node -v`). It asks for an email address and an optional RailCore key, then prints the page address and an alert code. Only trips started with that code send email. Click the confirmation link AWS sends. If the very first deploy fails, run `sam delete --stack-name agli-train --region ap-south-1` before trying again. The same command removes everything afterwards.
 
 ## Limits
 
@@ -116,4 +122,5 @@ It asks for an email address and an optional RailCore key, then prints the page 
 - Live reports: [RailCore](https://railcore.tech), free plan, for evaluation and personal projects. RailCore is not affiliated with Indian Railways.
 - Run history: [yadavsaurabh/indian-railways-runs](https://huggingface.co/datasets/yadavsaurabh/indian-railways-runs), GPL-3.0. This project uses the same licence.
 - Station names: [datameet/railways](https://github.com/datameet/railways).
-- [three.js](https://threejs.org), MIT, and the [Archivo](https://github.com/Omnibus-Type/Archivo) font, OFL 1.1. Both are in `frontend/vendor`.
+- [React](https://react.dev), [three.js](https://threejs.org), [React Three Fiber](https://github.com/pmndrs/react-three-fiber) with drei and postprocessing, and [Motion](https://motion.dev), all MIT or zlib.
+- The [Anek](https://github.com/EkType/Anek) fonts for Latin and Devanagari, OFL 1.1. The 3D models are made in code.

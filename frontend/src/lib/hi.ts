@@ -1,10 +1,24 @@
-"use strict";
-// Hindi. The English text on the page is the key, so app.js and the API stay in one language.
+// Hindi. The English text is the key, so components and the API stay in one language.
 // {1}, {2}... stand for numbers, times and station names. Text without an entry stays in English.
-const HI = {
+export const HI: Record<string, string> = {
+  "Agli Train, start again": "अगली ट्रेन, फिर से शुरू करें", "Five digits": "पाँच अंक", "Finding your trip…": "आपकी यात्रा ढूँढी जा रही है…", "Copy this link:": "यह लिंक कॉपी करें:",
+  "{1} in time": "{1} समय पर", "{1} too late": "{1} देर से", "Change time": "बदलने का समय",
+  "A past winter night": "पिछली सर्दी की एक रात", "Came in at {1}": "{1} पर पहुँची", "Built for AWS": "AWS के लिए बना",
+  "Point at a coach to see its night.": "किसी डिब्बे पर जाएँ और उसकी रात देखें।", "The fog thickens as your chance falls.": "संभावना घटने पर कोहरा घना होता जाता है।", "Where {1} is": "{1} कहाँ है",
   "Will you catch your next train?": "क्या आप अपनी अगली ट्रेन पकड़ पाएँगे?",
   "For anyone changing trains in India this winter.": "इस सर्दी में ट्रेन बदलने वाले हर यात्री के लिए।",
   "Enter two trains and see how often past winter nights would have let you make the change.": "दो ट्रेनों के नंबर डालें और देखें कि पिछली सर्दियों की कितनी रातों में आप दूसरी ट्रेन पकड़ पाते।",
+  "Skip to content": "सीधे सामग्री पर जाएँ", "Sections": "भाग", "Menu": "मेन्यू", "How it works": "यह कैसे काम करता है", "Track record": "अब तक का नतीजा", "On AWS": "AWS पर",
+  "Each coach is one real winter night": "हर डिब्बा सर्दी की एक असली रात है", "Your next train": "आपकी अगली ट्रेन", "Open this connection": "यह कनेक्शन देखें",
+  "On paper, you have 50 minutes": "काग़ज़ पर आपके पास 50 मिनट हैं", "12003 from Lucknow is due at New Delhi at 22:35.": "लखनऊ से आने वाली 12003 का नई दिल्ली पहुँचने का समय 22:35 है।",
+  "20156 to Indore leaves at 23:25.": "इंदौर जाने वाली 20156, 23:25 पर छूटती है।",
+  "If every night ran to the timetable, every coach would stand on one track.": "अगर हर रात ट्रेन समय पर चलती, तो सारे डिब्बे एक ही पटरी पर खड़े होते।",
+  "Then we park 178 real nights": "फिर हम 178 असली रातें खड़ी करते हैं", "Each coach is one recorded winter night, standing at the time the train really came in.": "हर डिब्बा सर्दी की एक दर्ज रात है, जो ट्रेन के असल में पहुँचने के समय पर खड़ा है।",
+  "Further right means later.": "जितना दाएँ, उतनी देर।", "32 of them were too late": "इनमें से 32 रातें बहुत देर वाली थीं",
+  "With 15 minutes to change, every orange coach missed 20156.": "ट्रेन बदलने में 15 मिनट लगें, तो हर नारंगी डिब्बे से 20156 छूट गई।", "The share of blue coaches is your chance.": "नीले डिब्बों का हिस्सा ही आपकी संभावना है।",
+  "We count nights, we do not guess.": "हम रातें गिनते हैं, अंदाज़ा नहीं लगाते।", "On the night, it watches for you": "सफ़र की रात यह आपके लिए नज़र रखता है",
+  "Each station report narrows the range.": "हर स्टेशन की रिपोर्ट से समय का दायरा घटता जाता है।",
+  "If your chance falls below 25%, you get one email while you can still change plans.": "संभावना 25% से नीचे गई, तो आपको एक ईमेल मिलता है, जब योजना बदलने का समय बाक़ी हो।",
   "First train": "पहली ट्रेन", "Then": "फिर", "Check this connection": "यह कनेक्शन जाँचें",
   "Reading past winter nights…": "पिछली सर्दियों की रातें पढ़ी जा रही हैं…", "Try one:": "इनमें से देखें:",
   "{1}, then {2}": "{1}, फिर {2}", "Gorakhpur, New Delhi, Bhopal": "गोरखपुर, नई दिल्ली, भोपाल",
@@ -82,58 +96,5 @@ const HI = {
   "Runs on AWS": "AWS पर चलता है", "Checks trips every minute": "हर मिनट यात्राओं की जाँच", "Saves trips and alerts": "यात्राएँ और चेतावनियाँ सहेजता है", "Sends one email": "एक ईमेल भेजता है", "Serves this page": "यह पेज दिखाता है",
   "Last check {1} s ago": "आख़िरी जाँच {1} सेकंड पहले", "Last check {1} min ago": "आख़िरी जाँच {1} मिनट पहले", "This copy runs on a laptop, without AWS.": "यह कॉपी लैपटॉप पर चल रही है, AWS के बिना।",
 };
-const MONTHS = { January: "जनवरी", February: "फ़रवरी", March: "मार्च", April: "अप्रैल", May: "मई", June: "जून", July: "जुलाई",
+export const MONTHS: Record<string, string> = { January: "जनवरी", February: "फ़रवरी", March: "मार्च", April: "अप्रैल", May: "मई", June: "जून", July: "जुलाई",
   August: "अगस्त", September: "सितंबर", October: "अक्टूबर", November: "नवंबर", December: "दिसंबर" };
-const PATTERNS = Object.entries(HI).filter(([en]) => en.includes("{1}")).map(([en, hi]) =>
-  [RegExp(`^${en.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{\d\}/g, "(.+?)")}$`), hi, [...en.matchAll(/\{(\d)\}/g)].map(m => m[1])])
-  .sort((a, b) => b[0].source.length - a[0].source.length); // the most specific sentence wins
-
-const units = text => text.replace(/(\d) h\b/g, "$1 घंटे").replace(/(\d) min\b/g, "$1 मिनट").replace(/(\d) to (\d)/g, "$1 से $2").replace(/[A-Z][a-z]+/g, w => MONTHS[w] || w);
-function sentence(text) {
-  if (text in HI) return HI[text];
-  for (const [pattern, hi, order] of PATTERNS) {
-    const found = text.match(pattern);
-    if (found) return hi.replace(/\{(\d)\}/g, (_, n) => units(found[order.indexOf(n) + 1]));
-  }
-  return units(text);
-}
-const hindi = text => text.replace(/\S[\s\S]*\S|\S/, all => all.split(/(?<=[.?]) (?=[A-Z0-9])/).map(sentence).join(" "));
-
-let lang = "en";
-try { lang = localStorage.getItem("lang") === "hi" ? "hi" : "en"; } catch {} // private windows can refuse storage
-const english = new WeakMap(), labels = new WeakMap();
-
-function turn(node) {
-  if (node.nodeType === Node.TEXT_NODE) {
-    if (!node.data.trim() || node.parentElement?.closest("[data-fixed], script, style, noscript")) return;
-    if (!english.has(node)) english.set(node, node.data);
-    const text = lang === "hi" ? hindi(english.get(node)) : english.get(node);
-    if (node.data !== text) node.data = text;
-  } else if (node.nodeType === Node.ELEMENT_NODE) {
-    if (node.hasAttribute("aria-label")) label(node);
-    node.childNodes.forEach(turn);
-  }
-}
-function label(el) {
-  const shown = el.getAttribute("aria-label"), known = labels.get(el);
-  if (!known || (shown !== known.en && shown !== known.hi)) labels.set(el, { en: shown, hi: hindi(shown) });
-  if (shown !== labels.get(el)[lang]) el.setAttribute("aria-label", labels.get(el)[lang]);
-}
-const watcher = new MutationObserver(changes => {
-  if (lang === "hi") for (const change of changes) change.type === "attributes" ? label(change.target) : change.addedNodes.forEach(turn);
-  watcher.takeRecords(); // our own edits
-});
-function speak(next) {
-  lang = next;
-  document.documentElement.lang = lang;
-  document.getElementById("lang").textContent = lang === "hi" ? "English" : "हिन्दी";
-  document.getElementById("lang").lang = lang === "hi" ? "en" : "hi";
-  turn(document.body);
-  watcher.takeRecords();
-}
-document.getElementById("lang").onclick = () => {
-  speak(lang === "hi" ? "en" : "hi");
-  try { localStorage.setItem("lang", lang); } catch {}
-};
-watcher.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-label"] });
-speak(lang);

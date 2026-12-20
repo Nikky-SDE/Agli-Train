@@ -31,7 +31,8 @@ api=$(output ApiUrl) site=$(output SiteId) url=$(output SiteUrl)
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-cp -r frontend "$work/site"
+(cd frontend && npm ci --no-audit --no-fund && npm run build)
+cp -r frontend/dist "$work/site"
 echo "window.API_BASE = \"$api\";" > "$work/site/config.js"
 python3 -c 'import shutil, sys; shutil.make_archive(sys.argv[1], "zip", sys.argv[2])' "$work/site" "$work/site"
 read -r job upload < <(aws amplify create-deployment --app-id "$site" --branch-name main \

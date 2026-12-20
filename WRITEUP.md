@@ -8,7 +8,7 @@ Agli Train answers that for any two trains with enough public records. Take 1200
 
 **The hard part is when to speak.** A report from Kanpur leaves hours of uncertainty. A report from Ghaziabad leaves minutes. Agli Train looks at what past winter nights did from the same station and shows that whole range. When reports stop, it says "Lost contact" instead of inventing a number.
 
-**A page you can read at a glance.** Behind the numbers runs a 3D night train. The fog thickens as your chance falls, and the signal turns amber or red. Every past night is one window of a train coach, blue or orange. The page works in English and Hindi.
+**A page you can read at a glance.** Behind the numbers stands a 3D rail yard built from the records. Every past winter night is one coach, parked at the time the train came in: blue if you would have made the change, orange if not. The fog thickens as your chance falls, and the signal turns amber or red. The page works in English and Hindi.
 
 **Does it work?** We tested the alert rule on the 12003 and 20156 connection only: set on one winter, tried on the next. It caught 8 of 9 missed connections with 1 false alarm in 79 other nights. A plain "under 10 minutes spare" rule caught all 9 with 20 false alarms. A simple rule tuned to this route did about as well as ours, so our claim is a clear, honest picture for the passenger, not a better predictor.
 
@@ -20,4 +20,4 @@ Agli Train answers that for any two trains with enough public records. Take 1200
 
 **Next.** Testing the rule on more connections, later trains for every pair, and station names in Hindi.
 
-Built with Python, plain HTML and JavaScript, and three.js.
+Built with Python, React, TypeScript and React Three Fiber.
