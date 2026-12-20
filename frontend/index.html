@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agli Train: will you catch your next train?</title>
+<meta name="description" content="Shows the chance of catching your second train, how fresh the evidence is, and which later train to take.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Agli Train</h1>
+  <p>Will you catch your next train?</p>
+</header>
+<main>
+  <p id="problem" class="problem" role="alert" hidden></p>
+
+  <form id="start">
+    <p class="trip"><strong>12003</strong> Lucknow to New Delhi, due 22:35<br>
+      then <strong>20156</strong> New Delhi to Indore, leaves 23:25</p>
+    <label for="night">Replay a real winter night</label>
+    <select id="night">
+      <option value="missed">31 December 2023</option>
+      <option value="gap">3 January 2024</option>
+      <option value="smooth">10 February 2025</option>
+    </select>
+    <fieldset>
+      <legend>How fast can you change trains?</legend>
+      <label><input type="radio" name="change" value="quick"> Quick, 10 to 20 min</label>
+      <label><input type="radio" name="change" value="luggage" checked> With luggage, 15 to 30 min</label>
+      <label><input type="radio" name="change" value="elders"> With elders or children, 20 to 40 min</label>
+    </fieldset>
+    <label for="code">Email alert code (optional)</label>
+    <input id="code" autocomplete="off" maxlength="100" aria-describedby="code-help">
+    <small id="code-help">Without a code, alerts show on this page only.</small>
+    <button>Watch this trip</button>
+  </form>
+
+  <div id="trip" hidden>
+    <section class="replay" aria-label="Replay">
+      <p><strong>Replay of a real night</strong>, <span id="date"></span>. Not a live train.<br>
+        Clock: <strong id="clock"></strong>, one minute passes each second.</p>
+      <div class="buttons">
+        <button type="button" id="skip">Skip 30 min</button>
+        <button type="button" id="stop">Stop watching</button>
+      </div>
+    </section>
+
+    <section id="answer">
+      <p id="state" role="status"><span id="icon" aria-hidden="true"></span> <span id="state-name"></span></p>
+      <p id="chance"></p>
+      <p id="chance-label"></p>
+      <p id="reason"></p>
+      <dl>
+        <div><dt>Last report</dt><dd id="last"></dd></div>
+        <div><dt>Decide by</dt><dd id="decide"></dd></div>
+        <div><dt>Next train if you miss it</dt><dd id="backup"></dd></div>
+      </dl>
+    </section>
+
+    <section>
+      <label for="change-now">Your change time at New Delhi</label>
+      <select id="change-now">
+        <option value="quick">Quick, 10 to 20 min</option>
+        <option value="luggage">With luggage, 15 to 30 min</option>
+        <option value="elders">With elders or children, 20 to 40 min</option>
+      </select>
+      <small id="platforms"></small>
+    </section>
+
+    <section>
+      <h2>Where 12003 is</h2>
+      <ol id="route"></ol>
+    </section>
+
+    <section id="spread">
+      <h2>When 12003 may arrive</h2>
+      <p id="spread-text"></p>
+      <p class="legend"><span><i class="made"></i>Enough time to change</span><span><i class="late"></i>Too late</span></p>
+      <div id="chart"></div>
+      <p id="readout">Tap or point at a column for its count.</p>
+      <details><summary>Show as a table</summary>
+        <table><thead><tr><th>Arrives</th><th>Past nights</th><th>Result</th></tr></thead><tbody id="bins"></tbody></table>
+      </details>
+    </section>
+
+    <section>
+      <h2>Alerts</h2>
+      <ul id="alerts"></ul>
+    </section>
+  </div>
+
+  <details class="proof">
+    <summary>Does this work?</summary>
+    <p>We set the alert rule on winter 2023–24, then tested it on winter 2024–25: 88 nights, 9 of them missed connections. This assumes a 15 minute change and 20156 leaving on time.</p>
+    <table>
+      <thead><tr><th>Rule</th><th>Misses caught</th><th>False alarms</th></tr></thead>
+      <tbody>
+        <tr><td>Agli Train</td><td>8 of 9</td><td>1 of 79</td></tr>
+        <tr><td>Alert when under 10 min spare</td><td>9 of 9</td><td>20 of 79</td></tr>
+        <tr><td>Same, tuned to this route</td><td>8 of 9</td><td>3 of 79</td></tr>
+      </tbody>
+    </table>
+    <p>Nine misses is a small test. A carefully tuned simple rule does about as well at alerting. Ours also shows the chance and how wide the arrival range is.</p>
+    <p>Limits: third-party history, winter delays from any cause, our own estimates of change time, and no record of when 20156 really left.</p>
+  </details>
+</main>
+<noscript>This page needs JavaScript.</noscript>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
