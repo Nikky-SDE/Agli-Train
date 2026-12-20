@@ -1,4 +1,5 @@
 """Connection risk rules. Times are minutes after midnight on the day train A starts."""
+import math
 import statistics
 
 WINTER = ("12", "01", "02")
@@ -64,6 +65,12 @@ def chance(arrivals, departure, changes):
     """Share of arrival and change-time combinations that reach train B in time."""
     made = sum(a + c <= departure for a in arrivals for c in changes)
     return made / (len(arrivals) * len(changes))
+
+
+def safe_departure(arrivals, changes, share=0.9):
+    """The earliest departure that at least `share` of the combinations reach."""
+    ready = sorted(a + c for a in arrivals for c in changes)
+    return ready[math.ceil(share * len(ready)) - 1]
 
 
 def silent_chance(nights, stops, reports, now, departure, changes):

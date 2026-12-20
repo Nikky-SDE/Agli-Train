@@ -38,6 +38,8 @@ A replay uses only nights before the one being replayed.
 
 With fewer than 10 recorded winter nights the app gives no odds.
 
+The result also names a safer choice: the earliest departure that 90% of past winter nights would have reached. Each recorded night is drawn as one window of a train coach, blue if there was enough time and orange if not.
+
 ## Live and replay
 
 - **Tonight, live** follows tonight's trains through the [RailCore API](https://railcore.tech/docs). The watcher asks every 10 minutes, only while somebody is watching, and at most 80 times a day. Pairs other than 12003 and 20156 share 25 of those. One set of requests serves every passenger of a pair. If the feed stops answering for 25 minutes, the page says "Lost contact".
@@ -59,7 +61,7 @@ Reproduce it with `python3 analysis/backtest.py`.
 
 ## The page
 
-The railway behind the page is a 3D scene drawn with three.js. The fog thickens as the chance falls, the signal shows the state, and the station board shows the last reported stop. The page says all of this in words too, works without WebGL, and holds still for people who ask their device for reduced motion.
+The railway behind the page is a 3D scene drawn with three.js. The fog thickens as the chance falls, the signal shows the state, and the station board shows the last reported stop. The page says all of this in words too, in English or Hindi, works without WebGL, and holds still for people who ask their device for reduced motion.
 
 ## AWS
 

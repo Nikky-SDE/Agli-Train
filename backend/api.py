@@ -85,7 +85,8 @@ def odds(store, first, second, hub, real):
                        "to": table["names"][table["destination"]]},
             "hub": table["hub"], "hubs": [{"code": h, "name": table["names"][h]} for h in table.get("hubs", [table["hub"]])],
             "hubName": table["names"][table["hub"]], "wait": leaves - due, "nights": len(arrivals),
-            "arrivals": arrivals, "changes": core.CHANGES,
+            "arrivals": arrivals, "past": sorted((d, n[table["hub"]]) for d, n in pair["growth"].items() if d[5:7] in core.WINTER),
+            "safe": {c: core.safe_departure(arrivals, spread) for c, spread in core.CHANGES.items()}, "changes": core.CHANGES,
             "chances": {c: {"value": p, "text": core.percent(p)} for c, p in chances.items()},
             "replays": [{"night": k, "date": n["date"]} for k, n in pair["nights"].items()], "live": tonight or None}
 

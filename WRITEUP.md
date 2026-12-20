@@ -4,11 +4,11 @@ On winter nights in north India, a late first train can cost you your second one
 
 Agli Train answers that for any two trains with enough public records. Take 12003 from Lucknow into New Delhi, then 20156 to Indore: 12003 arrived too late for a 15 minute change on 17 of 31 nights in January 2024.
 
-**What it does.** Enter two train numbers. The app reads their run history, finds where you can change, and shows how often past winter nights would have let you make it. Then it can watch the trip. The passenger sees the chance of making the second train, the last station report and its age, a time to decide by, and the next train. If the connection is at risk, one email goes out.
+**What it does.** Enter two train numbers. The app reads their run history, finds where you can change, and shows how often past winter nights would have let you make it. It also names the earliest departure that would give a 90% chance, so you can book a safer train. Then it can watch the trip. The passenger sees the chance of making the second train, the last station report and its age, a time to decide by, and the next train. If the connection is at risk, one email goes out.
 
 **The hard part is when to speak.** A report from Kanpur leaves hours of uncertainty. A report from Ghaziabad leaves minutes. Agli Train looks at what past winter nights did from the same station and shows that whole range. When reports stop, it says "Lost contact" instead of inventing a number.
 
-**A page you can read at a glance.** Behind the numbers runs a 3D night train. The fog thickens as your chance falls, and the signal turns amber or red.
+**A page you can read at a glance.** Behind the numbers runs a 3D night train. The fog thickens as your chance falls, and the signal turns amber or red. Every past night is one window of a train coach, blue or orange. The page works in English and Hindi.
 
 **Does it work?** We tested the alert rule on the 12003 and 20156 connection only: set on one winter, tried on the next. It caught 8 of 9 missed connections with 1 false alarm in 79 other nights. A plain "under 10 minutes spare" rule caught all 9 with 20 false alarms. A simple rule tuned to this route did about as well as ours, so our claim is a clear, honest picture for the passenger, not a better predictor.
 
@@ -18,6 +18,6 @@ Agli Train answers that for any two trains with enough public records. Take 1200
 
 **Live or replay.** It can follow tonight's trains through the RailCore API, within its free daily limit, or replay a real past night so the full story can be seen at any hour.
 
-**Next.** Testing the rule on more connections, later trains for every pair, and Hindi.
+**Next.** Testing the rule on more connections, later trains for every pair, and station names in Hindi.
 
 Built with Python, plain HTML and JavaScript, and three.js.

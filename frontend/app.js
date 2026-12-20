@@ -68,6 +68,8 @@ function roll(el, text) {
 
 const capital = text => text[0].toUpperCase() + text.slice(1);
 const day = date => new Date(`${date}T00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+// The middle of the change-time range splits the colours. The chance itself uses the whole range.
+const middle = change => Math.round((change[0] + change[change.length - 1]) / 2);
 const wait = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
 
 function leave(text) {
@@ -112,27 +114,83 @@ function showOdds(grow) {
   $("odds-label").textContent = "Chance you make the change on a winter night";
   roll($("odds-chance"), capital(chance.text));
   $("odds-text").textContent = `From ${p.nights} past nights, December to February.`;
-  $("odds-note").hidden = !p.estimate && !p.asOf;
   $("odds-note").textContent = p.estimate
     ? `This is an estimate. Arrivals of ${p.first.train} at ${p.hubName} are not recorded, so we carry its delay at ${p.estimate.stop} forward ${wait(p.estimate.gap)}. The real spread is wider, and we cannot replay or watch this one.`
     : `Timetable as of ${day(p.asOf)}. Check that both trains run on your date.`;
   $("odds-card").dataset.state = chance.value < .25 ? "At risk" : chance.value < .8 ? "Tight" : "On track";
   $("hub-row").hidden = p.hubs.length < 2;
   $("hub").replaceChildren(...p.hubs.map(h => Object.assign(make("option", h.name), { value: h.code, selected: h.code === p.hub })));
-  const watches = [...(p.live ? [{ night: "live", text: p.live === today() ? "Watch tonight's trains live" : `Watch live, the train that left on ${day(p.live)}` }] : []),
-    ...p.replays.map(r => ({ night: r.night, text: `Replay ${day(r.date)}${{ missed: ", a missed connection", smooth: ", a night it worked", gap: ", when reports went silent" }[r.night]}` }))];
-  $("watch").replaceChildren(...watches.map((w, i) => {
-    const button = make("button", w.text, i ? "quiet" : "");
+  const safe = Math.ceil(p.safe[change] / 5) * 5;
+  $("safe").hidden = !!p.estimate; // an estimated spread is too narrow to advise on
+  $("safe-text").textContent = p.safe[change] <= p.second.depart ? "This wait is long enough for a 90% chance."
+    : `For a 90% chance, pick a train that leaves ${p.hubName} at ${clock(safe)} or later. That is ${wait(safe - p.first.arrive)} after ${p.first.train} is due.`;
+  const live = p.live && { night: "live", text: p.live === today() ? "Watch tonight's trains live" : `Watch live, the train that left on ${day(p.live)}` };
+  const nights = ["missed", "smooth", "gap"].flatMap(kind => p.replays.filter(r => r.night === kind)).map(r =>
+    ({ night: r.night, text: `${day(r.date)}, ${{ missed: "missed", smooth: "caught", gap: "reports went silent" }[r.night]}` }));
+  const start = (w, className) => {
+    const button = make("button", w.text, className);
     button.type = "button";
     button.onclick = () => begin(w.night, button);
     return button;
-  }));
-  $("code-row").hidden = !watches.length;
+  };
+  const replays = make("div", null, "replays");
+  replays.append(...nights.map(w => start(w, "quiet")));
+  $("watch").replaceChildren(...(live ? [start(live)] : []),
+    ...(nights.length ? [make("p", live ? "Or replay a real night" : "Replay a real night", "label"), replays] : []));
+  $("code-row").hidden = !live && !nights.length;
   scene({ risk: 1 - chance.value, signal: SIGNALS[$("odds-card").dataset.state], board: [null, p.hubName.toUpperCase()] });
   const changes = p.changes[change], n = p.arrivals.length, tenth = Math.floor(n / 10);
   drawSpread({ first: p.first.train, second: p.second.train, departure: p.second.depart, arrivals: p.arrivals, changeMinutes: changes,
     spread: [p.arrivals[tenth], 0, p.arrivals[n - 1 - tenth]], grow });
+  drawWall(p.second.depart - middle(changes), grow);
 }
+
+// One train coach per winter, one window per night.
+function drawWall(cutoff, grow) {
+  const p = pair, winters = new Map();
+  for (const [date, arrived] of p.past) {
+    const year = +date.slice(0, 4) - (date.slice(5, 7) !== "12"), late = arrived > cutoff;
+    const lit = make("i", null, late ? "late" : "made");
+    lit.dataset.night = `${day(date)}: arrived ${clock(arrived)}. ${late ? "Too late." : "Enough time."}`;
+    if (!winters.has(year)) winters.set(year, []);
+    winters.get(year).push(lit);
+  }
+  $("wall-text").textContent = `${p.past.filter(n => n[1] > cutoff).length} of ${p.past.length} winter nights were too late for ${p.second.train}.${p.estimate ? " Delays here are estimated." : ""}`;
+  $("wall-readout").textContent = "Point at a window or tap it to see that night.";
+  let n = 0;
+  $("wall").replaceChildren(...[...winters].map(([year, nights]) => {
+    const row = make("div", null, "winter"), coach = make("div", null, "coach");
+    nights.forEach(lit => lit.style.setProperty("--n", n++));
+    coach.append(...nights);
+    row.append(make("p", `Winter ${year}–${String(year + 1).slice(2)}`), coach);
+    return row;
+  }));
+  if (grow) {
+    $("wall").classList.remove("lit");
+    seen.observe($("wall"));
+  }
+}
+const seen = new IntersectionObserver(([entry]) => {
+  if (!entry.isIntersecting) return;
+  $("wall").classList.add("lit");
+  seen.disconnect();
+}, { threshold: .2 });
+$("wall").onpointerover = $("wall").onclick = event => {
+  if (event.target.dataset.night) $("wall-readout").textContent = event.target.dataset.night;
+};
+$("share").onclick = async () => {
+  const p = pair, change = document.querySelector("[name=change]:checked").value;
+  const text = `${p.first.train}, then ${p.second.train} at ${p.hubName}: ${p.chances[change].text} chance of making the change on a winter night.`;
+  const url = `${location.origin}${location.pathname}#${p.pair}`;
+  try {
+    if (navigator.share) return await navigator.share({ title: "Agli Train", text, url });
+    await navigator.clipboard.writeText(`${text} ${url}`);
+    $("share").textContent = "Link copied";
+    setTimeout(() => $("share").textContent = "Share", 2000);
+  } catch (error) {
+    if (error.name !== "AbortError") prompt("Copy this link:", url); // closing the share sheet is not a failure
+  }
+};
 
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 
@@ -202,7 +260,7 @@ function show(t) {
 
   $("answer").dataset.state = t.state;
   $("icon").textContent = ICONS[t.state];
-  if ($("state-name").textContent !== t.state) $("state-name").textContent = t.state;
+  if ($("state-name").dataset.text !== t.state) $("state-name").dataset.text = $("state-name").textContent = t.state;
   $("chance").hidden = $("chance-label").hidden = t.chance === null;
   if (t.chanceText) roll($("chance"), capital(t.chanceText));
   $("change-hub").textContent = t.hub;
@@ -238,8 +296,7 @@ function show(t) {
 
 function drawSpread(t) {
   const times = t.arrivals, change = t.changeMinutes;
-  // The colour split uses the middle of the change-time range. The chance itself uses the whole range.
-  const typical = Math.round((change[0] + change[change.length - 1]) / 2);
+  const typical = middle(change);
   const cutoff = t.departure - typical;
   // Wider columns for long waits, and a few freak early nights share the first column.
   const early = times[Math.floor(times.length / 50)], BIN = [10, 20, 30, 60].find(size => (cutoff - early) / size <= 16) || 120;
@@ -314,6 +371,20 @@ $("stop").onclick = async () => {
     timer = setTimeout(refresh, 3000);
   }
 };
+
+async function awsStrip() {
+  if (!window.API_BASE) {
+    $("aws-title").hidden = $("aws").hidden = true;
+    return void ($("aws-check").textContent = "This copy runs on a laptop, without AWS.");
+  }
+  if (!document.hidden) {
+    const health = await call("GET", "/health").catch(() => ({}));
+    const ago = Math.max(0, Math.round(Date.now() / 1000 - health.lastWatcherRun));
+    $("aws-check").textContent = !health.lastWatcherRun ? "" : ago < 120 ? `Last check ${ago} s ago` : `Last check ${Math.round(ago / 60)} min ago`;
+  }
+  setTimeout(awsStrip, 15000);
+}
+awsStrip();
 
 const opening = location.hash.slice(1), named = opening.match(/^(\d{5})-(\d{5})-([A-Z]{1,5})$/);
 if (named) {

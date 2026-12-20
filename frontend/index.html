@@ -13,15 +13,18 @@
 <body>
 <canvas id="scene" aria-hidden="true"></canvas>
 <header>
-  <a class="brand" href="./" aria-label="Agli Train, start again"><span lang="hi">अगली ट्रेन</span><b>Agli Train</b></a>
-  <button type="button" id="back" class="quiet" hidden>New connection</button>
+  <a class="brand" data-fixed href="./" aria-label="Agli Train, start again"><span lang="hi">अगली ट्रेन</span><b>Agli Train</b></a>
+  <div class="buttons">
+    <button type="button" id="back" class="quiet" hidden>New connection</button>
+    <button type="button" id="lang" class="quiet" data-fixed lang="hi">हिन्दी</button>
+  </div>
 </header>
 <main>
   <p id="problem" class="problem" role="alert" hidden></p>
 
   <form id="start" class="first">
     <h1>Will you catch your next train?</h1>
-    <p class="lead">Winter fog breaks connections. Enter two trains and see how often past winter nights would have let you make the change.</p>
+    <p class="lead"><strong>For anyone changing trains in India this winter.</strong> Enter two trains and see how often past winter nights would have let you make the change.</p>
     <div class="panel">
       <div class="trains">
         <label>First train <input id="train-a" inputmode="numeric" pattern="\d{5}" maxlength="5" placeholder="12003" autocomplete="off" required title="Five digits"></label>
@@ -32,8 +35,8 @@
     </div>
     <p class="try">Try one:</p>
     <ul id="examples" class="chips">
-      <li><button type="button" data-pair="12003 20156">12003, then 20156 <small>Lucknow, New Delhi, Indore</small></button></li>
       <li><button type="button" data-pair="12555 12002">12555, then 12002 <small>Gorakhpur, New Delhi, Bhopal</small></button></li>
+      <li><button type="button" data-pair="12003 20156">12003, then 20156 <small>Lucknow, New Delhi, Indore</small></button></li>
       <li><button type="button" data-pair="12621 12723">12621, then 12723 <small>Change at Jhansi</small></button></li>
     </ul>
   </form>
@@ -43,9 +46,12 @@
       <p id="odds-route" class="route-line"></p>
       <div class="panel tone" id="odds-card">
         <p class="label" id="odds-label"></p>
-        <p id="odds-chance" class="big"></p>
+        <div class="top">
+          <p id="odds-chance" class="big"></p>
+          <button type="button" id="share" class="quiet">Share</button>
+        </div>
         <p id="odds-text"></p>
-        <p id="odds-note" class="note" hidden></p>
+        <div id="safe" class="safe"><h2>Safer choice</h2><p id="safe-text"></p></div>
         <label id="hub-row">Change at <select id="hub"></select></label>
         <fieldset>
           <legend>How fast can you change trains?</legend>
@@ -61,8 +67,16 @@
           <input id="code" autocomplete="off" maxlength="100" aria-describedby="code-help">
           <small id="code-help">Without a code, alerts show on this page only.</small>
         </details>
+        <p id="odds-note" class="note"></p>
       </div>
       <p class="hint" aria-hidden="true">The fog behind this page thickens as your chance falls.</p>
+    </section>
+    <section class="panel" id="wall-panel">
+      <h2>Every window is a real night</h2>
+      <p id="wall-text"></p>
+      <p class="legend"><span><i class="made"></i>Enough time to change</span><span><i class="late"></i>Too late</span></p>
+      <div id="wall"></div>
+      <p id="wall-readout" aria-hidden="true"></p>
     </section>
     <div class="slot"></div>
   </div>
@@ -134,10 +148,21 @@
     <p>Nine misses is a small test. A carefully tuned simple rule does about as well at alerting. Ours also shows the chance and how wide the arrival range is.</p>
     <p>Limits: third-party history, winter delays from any cause, our own estimates of change time, and the second train is assumed to leave on time. Check that both trains run on your date.</p>
   </details>
+  <footer>
+    <h2 id="aws-title">Runs on AWS</h2>
+    <p id="aws-check"></p>
+    <ol id="aws">
+      <li><b data-fixed>EventBridge + Lambda</b> <span>Checks trips every minute</span></li>
+      <li><b data-fixed>DynamoDB</b> <span>Saves trips and alerts</span></li>
+      <li><b data-fixed>SNS</b> <span>Sends one email</span></li>
+      <li><b data-fixed>Amplify + API Gateway</b> <span>Serves this page</span></li>
+    </ol>
+  </footer>
 </main>
 <noscript>This page needs JavaScript.</noscript>
 <script src="config.js"></script>
 <script src="app.js"></script>
+<script src="i18n.js"></script>
 <script type="module" src="scene.js"></script>
 </body>
 </html>

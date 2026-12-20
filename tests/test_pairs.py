@@ -64,6 +64,8 @@ class Pairs(unittest.TestCase):
         self.assertEqual((odds["nights"], odds["chances"]["luggage"]["value"]), (40, 0.75))
         self.assertEqual([r["night"] for r in odds["replays"]], ["missed", "smooth"])
         self.assertFalse(odds["tested"])
+        self.assertEqual((len(odds["past"]), odds["past"][0]), (40, ["2024-12-01", 1500]))
+        self.assertEqual(odds["safe"]["luggage"], 1380 + 120 + 30 - 5)
 
     def test_replay_of_a_new_pair_alerts_and_ends(self):
         pair = self.call("GET", "/pairs/11111/22222")[1]["pair"]

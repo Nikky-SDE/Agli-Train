@@ -135,6 +135,14 @@ class Latch(unittest.TestCase):
         self.assertFalse(core.step(core.NEW_LATCH, result)[1])
 
 
+class Safe(unittest.TestCase):
+    def test_safe_departure_is_the_earliest_that_reaches_the_share(self):
+        arrivals, changes = [n["HUB"] for n in NIGHTS], [15, 20, 30]
+        safe = core.safe_departure(arrivals, changes)
+        self.assertGreaterEqual(core.chance(arrivals, safe, changes), 0.9)
+        self.assertLess(core.chance(arrivals, safe - 1, changes), 0.9)
+
+
 class Tables(unittest.TestCase):
     def test_minutes_pass_midnight(self):
         self.assertEqual(pairs.minutes("2024-01-14", "15 Jan 2024", "00:57"), 1497)
