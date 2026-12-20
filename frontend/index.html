@@ -59,7 +59,9 @@
             <label><input type="radio" name="change" value="quick"><span>Quick <small>10 to 20 min</small></span></label>
             <label><input type="radio" name="change" value="luggage" checked><span>Luggage <small>15 to 30 min</small></span></label>
             <label><input type="radio" name="change" value="elders"><span>Elders, children <small>20 to 40 min</small></span></label>
+            <label><input type="radio" name="change" value="own"><span>My own time <small>5 to 120 min</small></span></label>
           </div>
+          <label id="own-row" hidden>Minutes you need to change trains <input id="own" type="number" inputmode="numeric" min="5" max="120" step="1" value="25" required></label>
         </fieldset>
         <div id="watch" class="actions"></div>
         <details id="code-row"><summary>Get the alert by email</summary>
@@ -106,7 +108,9 @@
           <option value="quick">Quick, 10 to 20 min</option>
           <option value="luggage">With luggage, 15 to 30 min</option>
           <option value="elders">With elders or children, 20 to 40 min</option>
+          <option value="own">My own time</option>
         </select>
+        <label id="own-now-row" hidden>Minutes you need to change trains <input id="own-now" type="number" inputmode="numeric" min="5" max="120" step="1" value="25" required></label>
         <small id="platforms"></small>
       </div>
     </section>

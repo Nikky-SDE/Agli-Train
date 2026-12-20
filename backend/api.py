@@ -36,7 +36,8 @@ def read_body(event):
 def choice(body, field, allowed):
     value = body.get(field)
     if not isinstance(value, str) or value not in allowed:
-        raise Refused(400, f"{field} must be one of: {', '.join(allowed)}")
+        raise Refused(400, f"{field} must be one of: {', '.join(a for a in allowed if not a.isdigit())}"
+                      + (", or 5 to 120 minutes" if field == "change" else ""))
     return value
 
 

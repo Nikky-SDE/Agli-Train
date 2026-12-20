@@ -107,8 +107,16 @@ async function check(first, second, hub) {
   }
 }
 
+// The change time as the API wants it: a named range, or the passenger's own minutes. Null if not usable.
+function chosen() {
+  const value = document.querySelector("[name=change]:checked").value;
+  return value !== "own" ? value : $("own").checkValidity() ? String(+$("own").value) : null;
+}
+
 function showOdds(grow) {
-  const p = pair, change = document.querySelector("[name=change]:checked").value, chance = p.chances[change];
+  $("own-row").hidden = document.querySelector("[name=change]:checked").value !== "own";
+  if (!chosen()) return; // half-typed minutes: keep the last answer
+  const p = pair, change = chosen(), chance = p.chances[change];
   $("odds-route").textContent = `${p.first.train}${p.first.from ? ` from ${p.first.from}` : ""} is due at ${p.hubName} at ${clock(p.first.arrive)}. ` +
     `${p.second.train} to ${p.second.to} leaves at ${clock(p.second.depart)}, ${wait(p.wait)} later.`;
   $("odds-label").textContent = "Chance you make the change on a winter night";
@@ -179,7 +187,8 @@ $("wall").onpointerover = $("wall").onclick = event => {
   if (event.target.dataset.night) $("wall-readout").textContent = event.target.dataset.night;
 };
 $("share").onclick = async () => {
-  const p = pair, change = document.querySelector("[name=change]:checked").value;
+  if (!chosen()) return void $("own").reportValidity();
+  const p = pair, change = chosen();
   const text = `${p.first.train}, then ${p.second.train} at ${p.hubName}: ${p.chances[change].text} chance of making the change on a winter night.`;
   const url = `${location.origin}${location.pathname}#${p.pair}`;
   try {
@@ -195,10 +204,11 @@ $("share").onclick = async () => {
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 
 async function begin(night, button) {
+  if (!chosen()) return void $("own").reportValidity();
   button.disabled = true;
   try {
     const trip = await call("POST", "/trips", { pair: pair.pair, night, alertCode: $("code").value.trim(),
-      change: document.querySelector("[name=change]:checked").value });
+      change: chosen() });
     problem();
     open(trip);
     scrollTo(0, 0);
@@ -255,7 +265,12 @@ function show(t) {
   $("clock").textContent = clock(t.now);
   $("skip").hidden = live;
   $("skip").disabled = t.state === "Departed";
-  $("change-now").value = t.change;
+  const own = /^\d+$/.test(t.change);
+  if (document.activeElement !== $("change-now") && document.activeElement !== $("own-now")) {
+    $("change-now").value = own ? "own" : t.change;
+    $("own-now-row").hidden = !own;
+    if (own) $("own-now").value = t.change;
+  }
   $("platforms").textContent = t.platforms.every(Boolean) ? `Usually platform ${t.platforms[0]} to platform ${t.platforms[1]}. Check the station boards.` : "Check the station boards for platforms.";
 
   $("answer").dataset.state = t.state;
@@ -356,9 +371,15 @@ $("examples").onclick = event => {
 };
 $("hub").onchange = event => check(pair.first.train, pair.second.train, event.target.value);
 for (const radio of document.querySelectorAll("[name=change]")) radio.onchange = () => showOdds(false);
+$("own").oninput = () => showOdds(false);
 $("back").onclick = () => leave();
 $("skip").onclick = () => refresh("PATCH", { skip: 30 });
-$("change-now").onchange = event => refresh("PATCH", { change: event.target.value });
+$("change-now").onchange = $("own-now").onchange = () => {
+  const own = $("change-now").value === "own";
+  $("own-now-row").hidden = !own;
+  if (own && !$("own-now").reportValidity()) return;
+  refresh("PATCH", { change: own ? String(+$("own-now").value) : $("change-now").value });
+};
 $("stop").onclick = async () => {
   clearTimeout(timer);
   newest++;

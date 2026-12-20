@@ -24,7 +24,7 @@ const HI = {
   "That is {1} after {2} is due.": "यानी {2} के तय समय से {1} बाद।",
   "This wait is long enough for a 90% chance.": "90% संभावना के लिए इतना अंतर काफ़ी है।",
   "Change at": "यहाँ बदलें", "How fast can you change trains?": "आप कितनी जल्दी ट्रेन बदल सकते हैं?",
-  "Quick": "जल्दी", "Luggage": "सामान के साथ", "Elders, children": "बुज़ुर्ग, बच्चे", "{1} to {2} min": "{1} से {2} मिनट",
+  "My own time": "अपना समय", "Minutes you need to change trains": "ट्रेन बदलने में लगने वाले मिनट", "Quick": "जल्दी", "Luggage": "सामान के साथ", "Elders, children": "बुज़ुर्ग, बच्चे", "{1} to {2} min": "{1} से {2} मिनट",
   "Quick, {1} to {2} min": "जल्दी, {1} से {2} मिनट", "With luggage, {1} to {2} min": "सामान के साथ, {1} से {2} मिनट",
   "With elders or children, {1} to {2} min": "बुज़ुर्गों या बच्चों के साथ, {1} से {2} मिनट",
   "Watch tonight's trains live": "आज रात की ट्रेनें लाइव देखें", "Watch live, the train that left on {1}": "लाइव देखें, {1} को चली ट्रेन",

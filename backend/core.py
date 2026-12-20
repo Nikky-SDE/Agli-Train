@@ -10,7 +10,8 @@ CLEAR_FROM = 0.80
 BACKUP_GAP = 10
 DAY = 1440
 # Our estimates of a platform change at New Delhi, not measured times.
-CHANGES = {"quick": (10, 15, 20), "luggage": (15, 20, 25, 30), "elders": (20, 25, 30, 35, 40)}
+CHANGES = {"quick": (10, 15, 20), "luggage": (15, 20, 25, 30), "elders": (20, 25, 30, 35, 40),
+           **{str(m): (m,) for m in range(5, 121)}}  # or the passenger's own number of minutes
 
 
 def clock(m):

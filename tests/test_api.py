@@ -38,6 +38,17 @@ class Api(unittest.TestCase):
         self.assertEqual(self.call("GET", path)[0], 404)
         self.assertEqual(self.store.active(), [])
 
+    def test_own_change_time(self):
+        status, trip = self.create(change="25")
+        self.assertEqual((status, trip["change"], trip["changeMinutes"]), (201, "25", [25]))
+        path = f"/trips/{trip['tripId']}"
+        self.assertLess(self.call("PATCH", path, {"change": "90"}, 120)[1]["chance"],
+                        self.call("PATCH", path, {"change": "5"}, 120)[1]["chance"])
+        for bad in ("4", "121", "-5", "2.5", 25, ""):
+            self.assertEqual(self.create(change=bad)[0], 400, bad)
+        odds = self.call("GET", "/pairs/12003/20156")[1]
+        self.assertGreater(odds["chances"]["5"]["value"], odds["chances"]["60"]["value"])
+
     def test_future_reports_are_never_shown(self):
         _, trip = self.create()
         self.assertEqual([s for s in trip["route"] if s["arrived"] is not None], [])

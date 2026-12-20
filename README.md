@@ -107,7 +107,7 @@ It asks for an email address and an optional RailCore key, then prints the page 
 - The history is from winter nights, so live chances are meant for December to February.
 - History comes from a third party and covers few winters.
 - The second train is assumed to leave on time unless a live report says otherwise.
-- Change times are our estimates, not measurements.
+- The named change times are our estimates, not measurements. Passengers can enter their own, 5 to 120 minutes.
 - Delays are winter delays from any cause. We do not claim fog caused them.
 - Later trains come from the timetable. Seats are not checked.
 

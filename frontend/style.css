@@ -73,7 +73,8 @@ button:disabled { opacity: .55; cursor: default; }
 .big { margin: 4px 0; font-size: clamp(62px, 17vw, 112px); line-height: .95; font-weight: 800; font-stretch: 112%; letter-spacing: -.035em; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .big.long { font-size: clamp(48px, 13.5vw, 84px); }
 .note { padding: 10px 12px; background: var(--raised); border-radius: 6px; font-size: 15px; }
-.segments { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 8px; padding: 4px; background: rgb(0 0 0 / .4); border-radius: 8px; }
+#own-row { display: block; margin-top: 12px; }
+.segments { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; margin-top: 8px; padding: 4px; background: rgb(0 0 0 / .4); border-radius: 8px; }
 .segments input { position: absolute; opacity: 0; }
 .segments span { display: grid; align-content: center; height: 100%; min-height: 56px; padding: 6px 8px; text-align: center; line-height: 1.25; border-radius: 5px; cursor: pointer; transition: background .2s; }
 .segments :checked + span { background: var(--ink); color: var(--sign-ink); }
