@@ -1,0 +1,108 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Agli Train, missed connection alerts
+
+Parameters:
+  Email:
+    Type: String
+    Description: Address that receives alerts. AWS sends it a confirmation link first.
+    AllowedPattern: ".+@.+"
+  AlertCode:
+    Type: String
+    NoEcho: true
+    MinLength: 12
+    Description: Only trips started with this code send email.
+
+Globals:
+  Function:
+    Runtime: python3.13
+    CodeUri: backend/
+    MemorySize: 1024
+    Environment:
+      Variables:
+        TABLE: !Ref Table
+
+Resources:
+  Table:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: pk, AttributeType: S}
+        - {AttributeName: sk, AttributeType: S}
+      KeySchema:
+        - {AttributeName: pk, KeyType: HASH}
+        - {AttributeName: sk, KeyType: RANGE}
+      TimeToLiveSpecification: {AttributeName: expires, Enabled: true}
+
+  Topic:
+    Type: AWS::SNS::Topic
+    Properties:
+      Subscription:
+        - {Protocol: email, Endpoint: !Ref Email}
+
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      # The page is on another domain. The API uses no cookies, so any origin is safe.
+      CorsConfiguration:
+        AllowOrigins: ["*"]
+        AllowMethods: [GET, POST, PATCH, DELETE]
+        AllowHeaders: [content-type]
+      DefaultRouteSettings: {ThrottlingRateLimit: 50, ThrottlingBurstLimit: 100}
+      RouteSettings:
+        "POST /trips": {ThrottlingRateLimit: 2, ThrottlingBurstLimit: 10}
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: api.handler
+      Timeout: 10
+      Environment:
+        Variables:
+          ALERT_CODE: !Ref AlertCode
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:DeleteItem, dynamodb:Query]
+              Resource: !GetAtt Table.Arn
+      Events:
+        Create: {Type: HttpApi, Properties: {ApiId: !Ref Api, Method: POST, Path: /trips}}
+        Read: {Type: HttpApi, Properties: {ApiId: !Ref Api, Method: GET, Path: "/trips/{id}"}}
+        Change: {Type: HttpApi, Properties: {ApiId: !Ref Api, Method: PATCH, Path: "/trips/{id}"}}
+        Stop: {Type: HttpApi, Properties: {ApiId: !Ref Api, Method: DELETE, Path: "/trips/{id}"}}
+        Health: {Type: HttpApi, Properties: {ApiId: !Ref Api, Method: GET, Path: /health}}
+
+  WatcherFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: watcher.handler
+      Timeout: 50
+      Environment:
+        Variables:
+          TOPIC: !Ref Topic
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:DeleteItem, dynamodb:Query]
+              Resource: !GetAtt Table.Arn
+            - Effect: Allow
+              Action: sns:Publish
+              Resource: !Ref Topic
+      Events:
+        EveryMinute:
+          Type: ScheduleV2
+          Properties: {ScheduleExpression: rate(1 minute)}
+
+  Site:
+    Type: AWS::Amplify::App
+    Properties: {Name: agli-train, Platform: WEB}
+
+  SiteBranch:
+    Type: AWS::Amplify::Branch
+    Properties: {AppId: !GetAtt Site.AppId, BranchName: main, Stage: PRODUCTION}
+
+Outputs:
+  ApiUrl: {Value: !Sub "https://${Api}.execute-api.${AWS::Region}.${AWS::URLSuffix}"}
+  SiteId: {Value: !GetAtt Site.AppId}
+  SiteUrl: {Value: !Sub "https://main.${Site.DefaultDomain}"}
