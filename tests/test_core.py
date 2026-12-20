@@ -5,7 +5,7 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "backend"), str(ROOT / "analysis")]
-import build_tables
+import pairs
 import core
 
 STOPS = ["A", "B", "HUB"]
@@ -137,14 +137,14 @@ class Latch(unittest.TestCase):
 
 class Tables(unittest.TestCase):
     def test_minutes_pass_midnight(self):
-        self.assertEqual(build_tables.minutes("2024-01-14", "15 Jan 2024", "00:57"), 1497)
-        self.assertIsNone(build_tables.minutes("2024-01-14", "", ""))
+        self.assertEqual(pairs.minutes("2024-01-14", "15 Jan 2024", "00:57"), 1497)
+        self.assertIsNone(pairs.minutes("2024-01-14", "", ""))
 
     def test_unreported_timetable_row_is_ignored(self):
         row = {"date": "2024-01-14", "station_code": "NDLS", "act_arrival_date": "15 Jan 2024",
                "act_arrival": "12:24", "reported": "1", "reported_at": "2024-01-15T12:31:45+05:30"}
         blank = {**row, "act_arrival_date": "14 Jan 2024", "act_arrival": "22:35", "reported": "0", "reported_at": ""}
-        self.assertEqual(build_tables.observed([blank, row])["2024-01-14"]["NDLS"], (2184, 2192))
+        self.assertEqual(pairs.observed([blank, row], ["NDLS"])["2024-01-14"]["NDLS"], (2184, 2192))
 
 
 if __name__ == "__main__":

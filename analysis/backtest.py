@@ -10,11 +10,12 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "backend"), str(ROOT / "analysis")]
 import core
-from build_tables import FIRST, HUB, STOPS, SECOND, latest_run, observed, rows
+from build_tables import FIRST, HUB, STOPS, SECOND, rows
+from pairs import latest_run, observed
 
 CHANGE, TICK = 15, 5
 history = rows(FIRST)
-NIGHTS = {d: n for d, n in observed(history).items() if HUB in n}
+NIGHTS = {d: n for d, n in observed(history, STOPS).items() if HUB in n}
 PLAN = latest_run(history, STOPS)
 DEPART = latest_run(rows(SECOND), (HUB,))[HUB]["depart"]
 

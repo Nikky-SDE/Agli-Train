@@ -5,13 +5,15 @@ import traceback
 
 import core
 import live
+import pairs
 import sources
 import store as stores
 
 
-def message(trip, result):
-    second, names = sources.TIMETABLE["second"]["train"], sources.TIMETABLE["names"]
-    hub, end = names[sources.TIMETABLE["hub"]], names[sources.TIMETABLE["destination"]]
+def message(trip, result, pair):
+    table = pair["timetable"]
+    second, names = table["second"]["train"], table["names"]
+    hub, end = names[table["hub"]], names[table["destination"]]
     replay = trip["night"] != "live"
     about = f"REPLAY of a real night, {trip['date']}. Not a live train." if replay else \
         f"Live reports for {trip['date']}. Confirm with station information."
@@ -21,23 +23,25 @@ def message(trip, result):
              f"Last report: {result['last']['name']} at {core.clock(result['last']['arrived'])}, "
              f"{max(0, result['last']['late'])} min late.", "", f"Later trains to {end} (seats not checked):"]
     lines += [f"- {b['train']}, leaves {hub} {core.clock(b['depart'])}"
-              f"{' next day' if b['depart'] >= core.DAY else ''}" for b in result["backups"]]
+              f"{' next day' if b['depart'] >= core.DAY else ''}" for b in result["backups"]] or [
+        "- Not in our data for this pair. Check NTES or ask at the station."]
     return f"Agli Train: {second} at risk{' (replay)' if replay else ''}", "\n".join(lines)
 
 
-def moments(trip, real, run):
+def moments(trip, real, run, pair):
     """(minute, result) for each moment to judge."""
     if trip["night"] == "live":
         now = live.minute(trip["date"], real)
-        return [(now, live.look(trip, now, run))]
+        return [(now, live.look(trip, now, run, pair))]
     # The replay clock can jump past several reports between runs, so judge each one as it appeared.
-    now = sources.replay_now(trip, real)
-    times = sorted({*sources.report_times(trip["night"], trip["checked"], now), now})
-    return [(t, sources.look(trip, t)) for t in times]
+    now = sources.replay_now(trip, real, pair)
+    times = sorted({*sources.report_times(trip["night"], trip["checked"], now, pair), now})
+    return [(t, sources.look(trip, t, pair)) for t in times]
 
 
 def check(store, trip, notify, real, run=None):
-    for moment, result in moments(trip, real, run):
+    pair = pairs.of(store, trip)
+    for moment, result in moments(trip, real, run, pair):
         latch, alert = core.step(trip["latch"], result)
         if alert:
             key = result["last"]["stop"]
@@ -45,7 +49,7 @@ def check(store, trip, notify, real, run=None):
             # shortcut: a crash between claim and send loses that email, add a retry queue if that matters.
             if store.claim_alert(trip, key, entry) and trip["email"]:
                 try:
-                    notify(*message(trip, result))
+                    notify(*message(trip, result, pair))
                 except Exception:
                     store.release_alert(trip["id"], key)
                     raise
@@ -58,8 +62,11 @@ def check(store, trip, notify, real, run=None):
 def run(store, notify, real):
     failed = 0
     trips = [t for t in map(store.get, store.active()) if t]
-    if any(t["night"] == "live" and t["date"] == live.today(real) for t in trips):
-        live.poll(store, live.today(real), real)
+    for pair_id, date in sorted({(t.get("pair", sources.DEMO["id"]), t["date"]) for t in trips if t["night"] == "live"}):
+        try:
+            live.poll(store, pairs.by_id(store, pair_id), date, real)
+        except pairs.Unknown as error:
+            print(f"No tables for {pair_id}: {error}", flush=True)
     live.forget(store, real)
     run_tonight = store.get_live()
     for trip in trips:

@@ -3,13 +3,14 @@ import copy
 import json
 import os
 import threading
+import time
 
 KEEP = 2 * 24 * 3600
 
 
 class MemoryStore:
     def __init__(self):
-        self.trips, self.alerts_by_trip, self.watched, self.last_run, self.live = {}, {}, set(), None, None
+        self.trips, self.alerts_by_trip, self.watched, self.last_run, self.live, self.pairs = {}, {}, set(), None, None, {}
         self.lock = threading.Lock()
 
     def create(self, trip):
@@ -75,6 +76,12 @@ class MemoryStore:
 
     def clear_live(self):
         self.live = None
+
+    def set_pair(self, key, pair):
+        self.pairs[key] = pair
+
+    def get_pair(self, key):
+        return self.pairs.get(key)
 
 
 class DynamoStore:
@@ -158,6 +165,13 @@ class DynamoStore:
 
     def clear_live(self):
         self.table.delete_item(Key={"pk": "LIVE", "sk": "RUN"})
+
+    def set_pair(self, key, pair):
+        self.table.put_item(Item=self._item("PAIR", key, pair, time.time()))
+
+    def get_pair(self, key):
+        item = self.table.get_item(Key={"pk": "PAIR", "sk": key}).get("Item")
+        return json.loads(item["data"]) if item else None
 
 
 def from_environment():

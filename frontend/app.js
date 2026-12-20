@@ -1,8 +1,10 @@
 "use strict";
 const $ = id => document.getElementById(id);
-const DAY = 1440, BIN = 10;
-const ICONS = { "On track": "✓", "Tight": "!", "At risk": "✕", "Disrupted": "✕", "Lost contact": "?", "Departed": "–" };
-let tripId = null, timer = null, newest = 0;
+const DAY = 1440;
+const ICONS = { "On track": "✓", "Tight": "!", "At risk": "×", "Disrupted": "×", "Lost contact": "?", "Departed": "–" };
+const SIGNALS = { "On track": "go", "Tight": "care", "At risk": "stop", "Disrupted": "stop" };
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+let tripId = null, timer = null, newest = 0, pair = null;
 
 const clock = m => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
@@ -23,7 +25,7 @@ async function call(method, path, body) {
   try {
     reply = await fetch(window.API_BASE + path, {
       method, body: body && JSON.stringify(body), headers: body && { "content-type": "application/json" },
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(30000),
     });
   } catch {
     throw new Error("Cannot reach the server. Check your connection.");
@@ -33,14 +35,120 @@ async function call(method, path, body) {
   return data;
 }
 
+// Tells scene.js what to show. The 3D scene may load later, or not at all.
+function scene(state) {
+  window.sceneState = state;
+  dispatchEvent(new Event("scene"));
+}
+
+function view(name) {
+  for (const id of ["start", "odds", "trip"]) $(id).hidden = id !== name;
+  $("back").hidden = name === "start";
+  $("spread").hidden = name === "start";
+  if (name !== "start" && !$(name).contains($("spread"))) $(name).querySelector(".slot").append($("spread"));
+}
+
+// Counts up to a percentage. Screen readers get the final text at once.
+function roll(el, text) {
+  if (el.dataset.text === text) return;
+  const from = parseInt(el.dataset.text?.match(/\d+/)) || 0, to = parseInt(text.match(/\d+/)), begin = performance.now();
+  el.dataset.text = text;
+  el.classList.toggle("long", text.length > 4);
+  el.setAttribute("aria-label", text);
+  el.setAttribute("role", "img");
+  if (calm.matches || document.hidden) return void (el.textContent = text);
+  const step = time => {
+    if (el.dataset.text !== text) return;
+    const done = Math.min(1, Math.max(0, (time - begin) / 900)), eased = 1 - (1 - done) ** 3;
+    el.textContent = done === 1 ? text : `${Math.round(from + (to - from) * eased)}%`;
+    if (done < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+const capital = text => text[0].toUpperCase() + text.slice(1);
+const day = date => new Date(`${date}T00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+const wait = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
+
 function leave(text) {
   clearTimeout(timer);
   newest++;
-  tripId = null;
+  tripId = pair = null;
   history.replaceState(null, "", location.pathname);
-  $("trip").hidden = true;
-  $("start").hidden = false;
+  scene(null);
+  view("start");
   problem(text);
+}
+
+async function check(first, second, hub) {
+  const button = $("check"), mine = ++newest;
+  button.disabled = true;
+  button.classList.add("busy");
+  button.textContent = "Reading past winter nights…";
+  problem();
+  try {
+    const odds = await call("GET", `/pairs/${first}/${second}${hub ? `/${hub}` : ""}`);
+    if (mine !== newest) return;
+    pair = odds;
+    history.replaceState(null, "", `#${pair.pair}`);
+    view("odds");
+    showOdds(true);
+    if (!hub) scrollTo(0, 0);
+  } catch (error) {
+    if (mine !== newest) return;
+    problem(error.message);
+    $("problem").scrollIntoView({ block: "center" });
+  } finally {
+    button.disabled = false;
+    button.classList.remove("busy");
+    button.textContent = "Check this connection";
+  }
+}
+
+function showOdds(grow) {
+  const p = pair, change = document.querySelector("[name=change]:checked").value, chance = p.chances[change];
+  $("odds-route").textContent = `${p.first.train}${p.first.from ? ` from ${p.first.from}` : ""} is due at ${p.hubName} at ${clock(p.first.arrive)}. ` +
+    `${p.second.train} to ${p.second.to} leaves at ${clock(p.second.depart)}, ${wait(p.wait)} later.`;
+  $("odds-label").textContent = "Chance you make the change on a winter night";
+  roll($("odds-chance"), capital(chance.text));
+  $("odds-text").textContent = `From ${p.nights} past nights, December to February.`;
+  $("odds-note").hidden = !p.estimate && !p.asOf;
+  $("odds-note").textContent = p.estimate
+    ? `This is an estimate. Arrivals of ${p.first.train} at ${p.hubName} are not recorded, so we carry its delay at ${p.estimate.stop} forward ${wait(p.estimate.gap)}. The real spread is wider, and we cannot replay or watch this one.`
+    : `Timetable as of ${day(p.asOf)}. Check that both trains run on your date.`;
+  $("odds-card").dataset.state = chance.value < .25 ? "At risk" : chance.value < .8 ? "Tight" : "On track";
+  $("hub-row").hidden = p.hubs.length < 2;
+  $("hub").replaceChildren(...p.hubs.map(h => Object.assign(make("option", h.name), { value: h.code, selected: h.code === p.hub })));
+  const watches = [...(p.live ? [{ night: "live", text: p.live === today() ? "Watch tonight's trains live" : `Watch live, the train that left on ${day(p.live)}` }] : []),
+    ...p.replays.map(r => ({ night: r.night, text: `Replay ${day(r.date)}${{ missed: ", a missed connection", smooth: ", a night it worked", gap: ", when reports went silent" }[r.night]}` }))];
+  $("watch").replaceChildren(...watches.map((w, i) => {
+    const button = make("button", w.text, i ? "quiet" : "");
+    button.type = "button";
+    button.onclick = () => begin(w.night, button);
+    return button;
+  }));
+  $("code-row").hidden = !watches.length;
+  scene({ risk: 1 - chance.value, signal: SIGNALS[$("odds-card").dataset.state], board: [null, p.hubName.toUpperCase()] });
+  const changes = p.changes[change], n = p.arrivals.length, tenth = Math.floor(n / 10);
+  drawSpread({ first: p.first.train, second: p.second.train, departure: p.second.depart, arrivals: p.arrivals, changeMinutes: changes,
+    spread: [p.arrivals[tenth], 0, p.arrivals[n - 1 - tenth]], grow });
+}
+
+const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+
+async function begin(night, button) {
+  button.disabled = true;
+  try {
+    const trip = await call("POST", "/trips", { pair: pair.pair, night, alertCode: $("code").value.trim(),
+      change: document.querySelector("[name=change]:checked").value });
+    problem();
+    open(trip);
+    scrollTo(0, 0);
+  } catch (error) {
+    problem(error.message);
+    $("problem").scrollIntoView({ block: "center" });
+  }
+  button.disabled = false;
 }
 
 // Every read and change goes through here, so a slow old answer never replaces a newer one.
@@ -79,24 +187,29 @@ function open(trip) {
 }
 
 function show(t) {
-  $("start").hidden = true;
-  $("trip").hidden = false;
-  $("date").textContent = new Date(`${t.night}T00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  const opened = $("trip").hidden;
+  view("trip");
+  $("date").textContent = day(t.night);
   const live = t.mode === "live";
   $("kind").textContent = live ? "Live reports" : "Replay of a real night";
   $("about").textContent = live ? "From RailCore. Confirm with the station." : "Not a live train.";
-  $("pace").textContent = !live ? ", one minute passes each second." : t.checkedAt === null ? ". Not checked yet." : `. Last checked ${clock(t.checkedAt)}.`;
+  $("pace").textContent = !live ? " One minute passes each second." : t.checkedAt === null ? " Not checked yet." : ` Last checked ${clock(t.checkedAt)}.`;
   $("clock").textContent = clock(t.now);
   $("skip").hidden = live;
   $("skip").disabled = t.state === "Departed";
   $("change-now").value = t.change;
-  $("platforms").textContent = `Usually platform ${t.platforms[0]} to platform ${t.platforms[1]}. Check the station boards.`;
+  $("platforms").textContent = t.platforms.every(Boolean) ? `Usually platform ${t.platforms[0]} to platform ${t.platforms[1]}. Check the station boards.` : "Check the station boards for platforms.";
 
   $("answer").dataset.state = t.state;
   $("icon").textContent = ICONS[t.state];
   if ($("state-name").textContent !== t.state) $("state-name").textContent = t.state;
   $("chance").hidden = $("chance-label").hidden = t.chance === null;
-  $("chance").textContent = t.chanceText && t.chanceText[0].toUpperCase() + t.chanceText.slice(1);
+  if (t.chanceText) roll($("chance"), capital(t.chanceText));
+  $("change-hub").textContent = t.hub;
+  $("route-train").textContent = t.first;
+  const arrived = t.route[t.route.length - 1].arrived !== null;
+  scene({ risk: t.chance === null ? 1 : 1 - t.chance, signal: SIGNALS[t.state] || "none", speed: t.state === "Departed" || arrived ? 0 : 24,
+    board: [null, (t.last ? t.last.name : t.route[0].name).toUpperCase()] });
   $("chance-label").textContent = `chance you make ${t.second} at ${clock(t.departure)}`;
   $("reason").textContent = t.reason;
 
@@ -105,10 +218,10 @@ function show(t) {
   $("decide").textContent = t.decideBy === null ? "No time to give" : t.decideBy <= t.now ? "Now" : clock(t.decideBy);
   const next = t.backups[0];
   $("backup").textContent = next
-    ? `${next.train}, ${clock(next.depart)}${next.depart >= DAY ? " next day" : ""}. Seats not checked.` : "None found";
+    ? `${next.train}, ${clock(next.depart)}${next.depart >= DAY ? " next day" : ""}. Seats not checked.` : "Not in our data. Check NTES.";
 
   $("route").replaceChildren(...t.route.map(stop => {
-    const seen = stop.arrived !== null, li = make("li", null, seen ? "seen" : "");
+    const seen = stop.arrived !== null, li = make("li", null, seen ? `seen${t.last?.stop === stop.stop ? " here" : ""}` : "");
     const behind = stop.arrived - stop.due;
     li.append(make("span", stop.name), make("span", seen
       ? `${clock(stop.arrived)}, ${behind > 0 ? `${behind} min late` : "on time"}` : `Due ${clock(stop.due)}, no report`));
@@ -116,7 +229,7 @@ function show(t) {
   }));
 
   $("spread").hidden = !t.arrivals || t.arrivals.length < 2;
-  if (!$("spread").hidden) drawSpread(t);
+  if (!$("spread").hidden) drawSpread({ ...t, grow: opened });
 
   $("alerts").replaceChildren(...(t.alerts.length ? t.alerts.map(a =>
     make("li", `${clock(a.at)}: ${t.second} at risk. ${a.emailed ? "Email sent." : "Shown here only, no email."}`))
@@ -128,13 +241,16 @@ function drawSpread(t) {
   // The colour split uses the middle of the change-time range. The chance itself uses the whole range.
   const typical = Math.round((change[0] + change[change.length - 1]) / 2);
   const cutoff = t.departure - typical;
-  const first = Math.floor((times[0] - cutoff - 1) / BIN), last = Math.max(4, Math.min(9, Math.floor((times[times.length - 1] - cutoff - 1) / BIN)));
+  // Wider columns for long waits, and a few freak early nights share the first column.
+  const early = times[Math.floor(times.length / 50)], BIN = [10, 20, 30, 60].find(size => (cutoff - early) / size <= 16) || 120;
+  const first = Math.max(-18, Math.floor((early - cutoff - 1) / BIN)), last = Math.max(4, Math.min(9, Math.floor((times[times.length - 1] - cutoff - 1) / BIN)));
   const bins = [];
   for (let i = Math.min(first, -5); i <= last; i++) bins.push({ from: cutoff + i * BIN + 1, late: i >= 0, count: 0 });
-  for (const time of times) bins[Math.min(bins.length - 1, Math.floor((time - bins[0].from) / BIN))].count++;
+  for (const time of times) bins[Math.max(0, Math.min(bins.length - 1, Math.floor((time - bins[0].from) / BIN)))].count++;
   const open = times[times.length - 1] >= bins[bins.length - 1].from + BIN;
-  bins.forEach((b, i) => b.name = open && i === bins.length - 1 ? `${clock(b.from)} or later` : `${clock(b.from)} to ${clock(b.from + BIN - 1)}`);
+  bins.forEach((b, i) => b.name = open && i === bins.length - 1 ? `${clock(b.from)} or later` : !i && times[0] < b.from ? `${clock(b.from + BIN - 1)} or earlier` : `${clock(b.from)} to ${clock(b.from + BIN - 1)}`);
 
+  $("spread-title").textContent = `When ${t.first} may arrive`;
   $("spread-text").textContent = `Most of ${times.length} past nights point to ${clock(t.spread[0])} to ${clock(t.spread[2])}. ` +
     `Arrive by ${clock(cutoff)} to have ${typical} minutes to change.`;
   const top = Math.max(...bins.map(b => b.count));
@@ -142,6 +258,7 @@ function drawSpread(t) {
   const held = document.activeElement?.parentElement === $("chart") ? document.activeElement.dataset.from : null;
   const columns = bins.map((b, i) => {
     const column = make("div", null, "bin"), bar = make("i", null, b.late ? "late" : "made");
+    column.style.setProperty("--n", i);
     const text = `${b.name}: ${b.count} of ${times.length} past nights`;
     bar.style.height = `${b.count / top * 100}%`;
     column.append(bar);
@@ -158,6 +275,8 @@ function drawSpread(t) {
   line.id = "leaves";
   line.style.left = `${(t.departure + 1 - bins[0].from) / (bins.length * BIN) * 100}%`;
   line.append(make("b", `${t.second} leaves ${clock(t.departure)}`));
+  $("chart").classList.toggle("grow", !!t.grow);
+  if (t.grow) $("readout").textContent = "Tap or point at a column for its count.";
   $("chart").replaceChildren(...columns, line);
   if (held) columns.find(c => c.dataset.from === held)?.focus();
 
@@ -168,23 +287,19 @@ function drawSpread(t) {
   }));
 }
 
-$("start").onsubmit = async event => {
+$("start").onsubmit = event => {
   event.preventDefault();
-  const button = event.target.querySelector("button");
-  button.disabled = true;
-  button.textContent = "Starting…";
-  try {
-    const trip = await call("POST", "/trips", {
-      night: $("night").value, change: event.target.elements.change.value, alertCode: $("code").value.trim(),
-    });
-    problem();
-    open(trip);
-  } catch (error) {
-    problem(error.message);
-  }
-  button.disabled = false;
-  button.textContent = "Watch this trip";
+  check($("train-a").value, $("train-b").value);
 };
+$("examples").onclick = event => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  [$("train-a").value, $("train-b").value] = button.dataset.pair.split(" ");
+  check($("train-a").value, $("train-b").value);
+};
+$("hub").onchange = event => check(pair.first.train, pair.second.train, event.target.value);
+for (const radio of document.querySelectorAll("[name=change]")) radio.onchange = () => showOdds(false);
+$("back").onclick = () => leave();
 $("skip").onclick = () => refresh("PATCH", { skip: 30 });
 $("change-now").onchange = event => refresh("PATCH", { change: event.target.value });
 $("stop").onclick = async () => {
@@ -200,16 +315,12 @@ $("stop").onclick = async () => {
   }
 };
 
-call("GET", "/health").then(health => {
-  if (!health.live) return;
-  const option = make("option", "Tonight, live");
-  option.value = "live";
-  $("night").prepend(option);
-  $("night").value = "live";
-}).catch(() => {}); // replay still works, and starting a trip reports any real problem
-
-if (/^#[\w-]{16}$/.test(location.hash)) {
-  tripId = location.hash.slice(1);
+const opening = location.hash.slice(1), named = opening.match(/^(\d{5})-(\d{5})-([A-Z]{1,5})$/);
+if (named) {
+  [$("train-a").value, $("train-b").value] = [named[1], named[2]];
+  check(named[1], named[2], named[3]);
+} else if (/^[\w-]{16}$/.test(opening)) {
+  tripId = opening;
   $("start").hidden = true;
   refresh();
 }

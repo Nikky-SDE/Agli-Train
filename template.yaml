@@ -60,12 +60,16 @@ Resources:
       DefaultRouteSettings: {ThrottlingRateLimit: 50, ThrottlingBurstLimit: 100}
       RouteSettings:
         "POST /trips": {ThrottlingRateLimit: 2, ThrottlingBurstLimit: 10}
+        "GET /pairs/{first}/{second}": {ThrottlingRateLimit: 2, ThrottlingBurstLimit: 10}
+        "GET /pairs/{first}/{second}/{hub}": {ThrottlingRateLimit: 2, ThrottlingBurstLimit: 10}
 
   ApiFunction:
     Type: AWS::Serverless::Function
     Properties:
       Handler: api.handler
-      Timeout: 10
+      # A new pair of trains downloads and reads its history first.
+      Timeout: 29
+      MemorySize: 1769
       Environment:
         Variables:
           ALERT_CODE: !Ref AlertCode
@@ -80,6 +84,8 @@ Resources:
         Read: {Type: HttpApi, Properties: {ApiId: !Ref Api, Method: GET, Path: "/trips/{id}"}}
         Change: {Type: HttpApi, Properties: {ApiId: !Ref Api, Method: PATCH, Path: "/trips/{id}"}}
         Stop: {Type: HttpApi, Properties: {ApiId: !Ref Api, Method: DELETE, Path: "/trips/{id}"}}
+        Odds: {Type: HttpApi, Properties: {ApiId: !Ref Api, Method: GET, Path: "/pairs/{first}/{second}"}}
+        OddsAt: {Type: HttpApi, Properties: {ApiId: !Ref Api, Method: GET, Path: "/pairs/{first}/{second}/{hub}"}}
         Health: {Type: HttpApi, Properties: {ApiId: !Ref Api, Method: GET, Path: /health}}
 
   WatcherFunction:

@@ -32,7 +32,7 @@ STORE = store.MemoryStore()
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     def answer(self):
-        if not self.path.startswith(("/trips", "/health")):
+        if not self.path.startswith(("/trips", "/pairs", "/health")):
             return super().do_GET() if self.command == "GET" else self.send_error(405)
         body = self.rfile.read(int(self.headers.get("content-length") or 0)).decode()
         reply = api.respond(STORE, {"rawPath": self.path.split("?")[0], "body": body,

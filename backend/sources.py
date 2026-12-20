@@ -6,25 +6,39 @@ import core
 
 DATA = pathlib.Path(__file__).parent / "data"
 TIMETABLE, NIGHTS, GROWTH = (json.loads((DATA / f"{n}.json").read_text()) for n in ("timetable", "nights", "growth"))
-START = 990  # replays begin at 16:30, just before Kanpur
+# The one connection we tested the alert rule on. pairs.py builds the same shape for any other.
+DEMO = {"id": "12003-20156-NDLS", "timetable": TIMETABLE, "growth": GROWTH, "nights": NIGHTS}
+LEAD = 18  # replays and live checks begin this long before the first stop is due
 SPEED = 60  # replay seconds per real second
-END = TIMETABLE["second"]["stops"][TIMETABLE["hub"]]["depart"]
 
 
-def replay_now(trip, real):
-    return min(END, START + trip["skipped"] + int((real - trip["created"]) * SPEED / 60))
+def start(pair):
+    table = pair["timetable"]
+    return table["first"]["stops"][table["order"][0]]["arrive"] - LEAD
 
 
-def reports_at(night, now):
+def end(pair):
+    table = pair["timetable"]
+    return table["second"]["stops"][table["hub"]]["depart"]
+
+
+START, END = start(DEMO), end(DEMO)
+
+
+def replay_now(trip, real, pair=DEMO):
+    return min(end(pair), start(pair) + trip["skipped"] + int((real - trip["created"]) * SPEED / 60))
+
+
+def reports_at(night, now, pair=DEMO):
     """{stop: arrival} for reports that had appeared by `now`."""
-    return {s: r["arrived"] for s, r in NIGHTS[night]["reports"].items() if r["reported"] <= now}
+    return {s: r["arrived"] for s, r in pair["nights"][night]["reports"].items() if r["reported"] <= now}
 
 
-def report_times(night, after, until):
-    return sorted({r["reported"] for r in NIGHTS[night]["reports"].values() if after < r["reported"] <= until})
+def report_times(night, after, until, pair=DEMO):
+    return sorted({r["reported"] for r in pair["nights"][night]["reports"].values() if after < r["reported"] <= until})
 
 
-def look(trip, now):
-    night = NIGHTS[trip["night"]]
-    past = core.winter_before(GROWTH, night["date"])
-    return core.assess(past, TIMETABLE, reports_at(trip["night"], now), now, trip["change"])
+def look(trip, now, pair=DEMO):
+    night = pair["nights"][trip["night"]]
+    past = core.winter_before(pair["growth"], night["date"])
+    return core.assess(past, pair["timetable"], reports_at(trip["night"], now, pair), now, trip["change"])

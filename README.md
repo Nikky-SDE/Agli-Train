@@ -1,10 +1,12 @@
 # Agli Train
 
-**Will you catch your next train?** Agli Train ("next train" in Hindi) shows a passenger the chance of making a connection, how fresh the evidence is, when to decide, and which later train to take. It sends one email when the connection is at risk.
+**Will you catch your next train?** Enter any two Indian trains. Agli Train ("next train" in Hindi) finds where you can change and shows how often past winter nights would have let you make it. It can then watch the trip, live or as a replay of a real night, and sends one email when the connection is at risk.
 
 Built for the WeMakeDevs x AWS Winter Hacks, on the "Fog Mode" idea.
 
 ## The problem
+
+One example, which we also used to test the alert rule.
 
 Train 12003 from Lucknow is due at New Delhi at 22:35. Train 20156 to Indore leaves at 23:25. In public records from September 2023 to July 2025, 12003 arrived after 23:10, too late for a 15 minute change:
 
@@ -27,9 +29,18 @@ There is no trained model and no AI service. The app counts what happened on rea
 
 A replay uses only nights before the one being replayed.
 
+## Any two trains
+
+1. The API downloads the run history of both trains, usually in 1 to 3 seconds, and keeps the result for two days.
+2. It finds stations where the first train arrives and the second one goes on, and picks a sensible wait. The passenger can choose another station.
+3. Delays from past winters are added to the current timetable, because timetables change over the years.
+4. Many trains have no recorded arrival at their last stop, for example 12951 at New Delhi. There we carry the delay at the last recorded stop forward and mark the result as an estimate. Such pairs cannot be replayed or watched.
+
+With fewer than 10 recorded winter nights the app gives no odds.
+
 ## Live and replay
 
-- **Tonight, live** follows tonight's 12003 and 20156 through the [RailCore API](https://railcore.tech/docs). The watcher asks every 10 minutes, only while somebody is watching, and at most 80 times a day. One set of requests serves every passenger. If the feed stops answering for 25 minutes, the page says "Lost contact".
+- **Tonight, live** follows tonight's trains through the [RailCore API](https://railcore.tech/docs). The watcher asks every 10 minutes, only while somebody is watching, and at most 80 times a day. Pairs other than 12003 and 20156 share 25 of those. One set of requests serves every passenger of a pair. If the feed stops answering for 25 minutes, the page says "Lost contact".
 - **Replay** plays a real past night at one minute per second, so the whole story can be seen at any hour.
 
 ## Does it work?
@@ -46,6 +57,10 @@ Nine misses is a small test, and a tuned simple rule alerts about as well. We do
 
 Reproduce it with `python3 analysis/backtest.py`.
 
+## The page
+
+The railway behind the page is a 3D scene drawn with three.js. The fog thickens as the chance falls, the signal shows the state, and the station board shows the last reported stop. The page says all of this in words too, works without WebGL, and holds still for people who ask their device for reduced motion.
+
 ## AWS
 
 ```
@@ -53,6 +68,7 @@ EventBridge Scheduler (1 min) -> Watcher Lambda -> DynamoDB
                                         |-> SNS email, once per alert
                                         |<- RailCore API, live reports
 Amplify (page) -> API Gateway -> API Lambda -> DynamoDB
+                                     |<- Run history of any train
 ```
 
 Conditional writes in DynamoDB mean a repeated run sends one email, not two.
@@ -82,10 +98,13 @@ It asks for an email address and an optional RailCore key, then prints the page 
 
 ## Limits
 
-- One connection only. Live reports come from a third party and can be late, missing or wrong. Confirm with the station.
+- The alert rule was tested on one connection only. Other pairs use it untested.
+- The app does not know which days a train runs, or changes between two stations of one city.
+- Later trains are listed only for 12003 and 20156.
+- Live reports come from a third party and can be late, missing or wrong. Confirm with the station.
 - The history is from winter nights, so live chances are meant for December to February.
 - History comes from a third party and covers few winters.
-- We have no record of when 20156 really left New Delhi, so we assume it was on time.
+- The second train is assumed to leave on time unless a live report says otherwise.
 - Change times are our estimates, not measurements.
 - Delays are winter delays from any cause. We do not claim fog caused them.
 - Later trains come from the timetable. Seats are not checked.
@@ -94,3 +113,5 @@ It asks for an email address and an optional RailCore key, then prints the page 
 
 - Live reports: [RailCore](https://railcore.tech), free plan, for evaluation and personal projects. RailCore is not affiliated with Indian Railways.
 - Run history: [yadavsaurabh/indian-railways-runs](https://huggingface.co/datasets/yadavsaurabh/indian-railways-runs), GPL-3.0. This project uses the same licence.
+- Station names: [datameet/railways](https://github.com/datameet/railways).
+- [three.js](https://threejs.org), MIT, and the [Archivo](https://github.com/Omnibus-Type/Archivo) font, OFL 1.1. Both are in `frontend/vendor`.

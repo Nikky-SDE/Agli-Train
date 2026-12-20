@@ -4,96 +4,125 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Agli Train: will you catch your next train?</title>
-<meta name="description" content="Shows the chance of catching your second train, how fresh the evidence is, and which later train to take.">
-<link rel="icon" href="data:,">
+<meta name="description" content="Enter any two Indian trains. See the chance of making the change on a winter night, watch it live, and get one warning while you can still act.">
+<meta name="theme-color" content="#0b1119">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ffd21f'/%3E%3Cpath d='M9 22 16 8l7 14M11.500 17h9' fill='none' stroke='%23141414' stroke-width='3.500'/%3E%3C/svg%3E">
+<link rel="preload" href="vendor/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<canvas id="scene" aria-hidden="true"></canvas>
 <header>
-  <h1>Agli Train</h1>
-  <p>Will you catch your next train?</p>
+  <a class="brand" href="./" aria-label="Agli Train, start again"><span lang="hi">अगली ट्रेन</span><b>Agli Train</b></a>
+  <button type="button" id="back" class="quiet" hidden>New connection</button>
 </header>
 <main>
   <p id="problem" class="problem" role="alert" hidden></p>
 
-  <form id="start">
-    <p class="trip"><strong>12003</strong> Lucknow to New Delhi, due 22:35<br>
-      then <strong>20156</strong> New Delhi to Indore, leaves 23:25</p>
-    <label for="night">Which night?</label>
-    <select id="night">
-      <option value="missed">Replay 31 December 2023</option>
-      <option value="gap">Replay 3 January 2024</option>
-      <option value="smooth">Replay 10 February 2025</option>
-    </select>
-    <fieldset>
-      <legend>How fast can you change trains?</legend>
-      <label><input type="radio" name="change" value="quick"> Quick, 10 to 20 min</label>
-      <label><input type="radio" name="change" value="luggage" checked> With luggage, 15 to 30 min</label>
-      <label><input type="radio" name="change" value="elders"> With elders or children, 20 to 40 min</label>
-    </fieldset>
-    <label for="code">Email alert code (optional)</label>
-    <input id="code" autocomplete="off" maxlength="100" aria-describedby="code-help">
-    <small id="code-help">Without a code, alerts show on this page only.</small>
-    <button>Watch this trip</button>
+  <form id="start" class="first">
+    <h1>Will you catch your next train?</h1>
+    <p class="lead">Winter fog breaks connections. Enter two trains and see how often past winter nights would have let you make the change.</p>
+    <div class="panel">
+      <div class="trains">
+        <label>First train <input id="train-a" inputmode="numeric" pattern="\d{5}" maxlength="5" placeholder="12003" autocomplete="off" required title="Five digits"></label>
+        <span class="link" aria-hidden="true"></span>
+        <label>Then <input id="train-b" inputmode="numeric" pattern="\d{5}" maxlength="5" placeholder="20156" autocomplete="off" required title="Five digits"></label>
+      </div>
+      <button id="check">Check this connection</button>
+    </div>
+    <p class="try">Try one:</p>
+    <ul id="examples" class="chips">
+      <li><button type="button" data-pair="12003 20156">12003, then 20156 <small>Lucknow, New Delhi, Indore</small></button></li>
+      <li><button type="button" data-pair="12555 12002">12555, then 12002 <small>Gorakhpur, New Delhi, Bhopal</small></button></li>
+      <li><button type="button" data-pair="12621 12723">12621, then 12723 <small>Change at Jhansi</small></button></li>
+    </ul>
   </form>
 
-  <div id="trip" hidden>
-    <section class="replay" aria-label="Trip">
-      <p><strong id="kind"></strong>, <span id="date"></span>. <span id="about"></span><br>
-        Clock: <strong id="clock"></strong><span id="pace"></span></p>
-      <div class="buttons">
-        <button type="button" id="skip">Skip 30 min</button>
-        <button type="button" id="stop">Stop watching</button>
+  <div id="odds" hidden>
+    <section class="first">
+      <p id="odds-route" class="route-line"></p>
+      <div class="panel tone" id="odds-card">
+        <p class="label" id="odds-label"></p>
+        <p id="odds-chance" class="big"></p>
+        <p id="odds-text"></p>
+        <p id="odds-note" class="note" hidden></p>
+        <label id="hub-row">Change at <select id="hub"></select></label>
+        <fieldset>
+          <legend>How fast can you change trains?</legend>
+          <div class="segments">
+            <label><input type="radio" name="change" value="quick"><span>Quick <small>10 to 20 min</small></span></label>
+            <label><input type="radio" name="change" value="luggage" checked><span>Luggage <small>15 to 30 min</small></span></label>
+            <label><input type="radio" name="change" value="elders"><span>Elders, children <small>20 to 40 min</small></span></label>
+          </div>
+        </fieldset>
+        <div id="watch" class="actions"></div>
+        <details id="code-row"><summary>Get the alert by email</summary>
+          <label for="code">Alert code</label>
+          <input id="code" autocomplete="off" maxlength="100" aria-describedby="code-help">
+          <small id="code-help">Without a code, alerts show on this page only.</small>
+        </details>
       </div>
+      <p class="hint" aria-hidden="true">The fog behind this page thickens as your chance falls.</p>
     </section>
-
-    <section id="answer">
-      <p id="state" role="status"><span id="icon" aria-hidden="true"></span> <span id="state-name"></span></p>
-      <p id="chance"></p>
-      <p id="chance-label"></p>
-      <p id="reason"></p>
-      <dl>
-        <div><dt>Last report</dt><dd id="last"></dd></div>
-        <div><dt>Decide by</dt><dd id="decide"></dd></div>
-        <div><dt>Next train if you miss it</dt><dd id="backup"></dd></div>
-      </dl>
-    </section>
-
-    <section>
-      <label for="change-now">Your change time at New Delhi</label>
-      <select id="change-now">
-        <option value="quick">Quick, 10 to 20 min</option>
-        <option value="luggage">With luggage, 15 to 30 min</option>
-        <option value="elders">With elders or children, 20 to 40 min</option>
-      </select>
-      <small id="platforms"></small>
-    </section>
-
-    <section>
-      <h2>Where 12003 is</h2>
-      <ol id="route"></ol>
-    </section>
-
-    <section id="spread">
-      <h2>When 12003 may arrive</h2>
-      <p id="spread-text"></p>
-      <p class="legend"><span><i class="made"></i>Enough time to change</span><span><i class="late"></i>Too late</span></p>
-      <div id="chart"></div>
-      <p id="readout">Tap or point at a column for its count.</p>
-      <details><summary>Show as a table</summary>
-        <table><thead><tr><th>Arrives</th><th>Past nights</th><th>Result</th></tr></thead><tbody id="bins"></tbody></table>
-      </details>
-    </section>
-
-    <section>
-      <h2>Alerts</h2>
-      <ul id="alerts"></ul>
-    </section>
+    <div class="slot"></div>
   </div>
 
-  <details class="proof">
+  <div id="trip" hidden>
+    <section class="first">
+      <div class="replay">
+        <p><strong id="kind"></strong>, <span id="date"></span>. <span id="about"></span></p>
+        <p class="clock"><strong id="clock"></strong><span id="pace"></span></p>
+        <div class="buttons">
+          <button type="button" id="skip" class="quiet">Skip 30 min</button>
+          <button type="button" id="stop" class="quiet">Stop watching</button>
+        </div>
+      </div>
+      <div class="panel tone" id="answer">
+        <p id="state" role="status"><span id="icon" aria-hidden="true"></span> <span id="state-name"></span></p>
+        <p id="chance" class="big"></p>
+        <p id="chance-label"></p>
+        <p id="reason"></p>
+        <dl>
+          <div><dt>Last report</dt><dd id="last"></dd></div>
+          <div><dt>Decide by</dt><dd id="decide"></dd></div>
+          <div><dt>Next train if you miss it</dt><dd id="backup"></dd></div>
+        </dl>
+        <label for="change-now">Your change time at <span id="change-hub"></span></label>
+        <select id="change-now">
+          <option value="quick">Quick, 10 to 20 min</option>
+          <option value="luggage">With luggage, 15 to 30 min</option>
+          <option value="elders">With elders or children, 20 to 40 min</option>
+        </select>
+        <small id="platforms"></small>
+      </div>
+    </section>
+    <div class="below">
+      <section class="panel">
+        <h2>Where <span id="route-train"></span> is</h2>
+        <ol id="route"></ol>
+      </section>
+      <div class="slot"></div>
+      <section class="panel">
+        <h2>Alerts</h2>
+        <ul id="alerts"></ul>
+      </section>
+    </div>
+  </div>
+
+  <section id="spread" class="panel" hidden>
+    <h2 id="spread-title"></h2>
+    <p id="spread-text"></p>
+    <p class="legend"><span><i class="made"></i>Enough time to change</span><span><i class="late"></i>Too late</span></p>
+    <div id="chart"></div>
+    <p id="readout">Tap or point at a column for its count.</p>
+    <details><summary>Show as a table</summary>
+      <table><thead><tr><th>Arrives</th><th>Past nights</th><th>Result</th></tr></thead><tbody id="bins"></tbody></table>
+    </details>
+  </section>
+
+  <details class="panel proof">
     <summary>Does this work?</summary>
-    <p>We set the alert rule on winter 2023–24, then tested it on winter 2024–25: 88 nights, 9 of them missed connections. This assumes a 15 minute change and 20156 leaving on time.</p>
+    <p>We count what happened on real past winter nights. Nothing here is a trained model. We tested the alert rule on one connection, 12003 then 20156: set on winter 2023–24, then tried on winter 2024–25, 88 nights with 9 missed connections. This assumes a 15 minute change and 20156 leaving on time. Other pairs use the same rule without their own test.</p>
     <table>
       <thead><tr><th>Rule</th><th>Misses caught</th><th>False alarms</th></tr></thead>
       <tbody>
@@ -103,11 +132,12 @@
       </tbody>
     </table>
     <p>Nine misses is a small test. A carefully tuned simple rule does about as well at alerting. Ours also shows the chance and how wide the arrival range is.</p>
-    <p>Limits: third-party history, winter delays from any cause, our own estimates of change time, and no record of when 20156 really left.</p>
+    <p>Limits: third-party history, winter delays from any cause, our own estimates of change time, and the second train is assumed to leave on time. Check that both trains run on your date.</p>
   </details>
 </main>
 <noscript>This page needs JavaScript.</noscript>
 <script src="config.js"></script>
 <script src="app.js"></script>
+<script type="module" src="scene.js"></script>
 </body>
 </html>
