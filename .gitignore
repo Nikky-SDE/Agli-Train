@@ -1,0 +1,17 @@
+# Secrets
+.env
+.env.*
+
+# Raw history: large, downloaded by analysis/build_tables.py
+data_raw/
+
+# Early planning material, not part of the project
+refernces/
+FogNet_Starter/
+
+# Build output
+__pycache__/
+*.pyc
+.aws-sam/
+samconfig.toml
+dist/
