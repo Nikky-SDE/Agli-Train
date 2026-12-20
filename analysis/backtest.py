@@ -32,10 +32,10 @@ def scores(night, past):
     now = min(seen for _, seen in night.values())
     while now < min(night[HUB][0], DEPART):
         reports = {s: a for s, (a, seen) in night.items() if seen <= now}
-        arrivals = core.possible_arrivals(past, STOPS, reports, now)
+        p = core.reported_chance(past, STOPS, reports, DEPART, [CHANGE])
         last = [s for s in STOPS if s in reports][-1]
         margin = DEPART - CHANGE - PLAN[HUB]["arrive"] - (reports[last] - PLAN[last]["arrive"])
-        out.append((now, None if arrivals is None else core.chance(arrivals, DEPART, [CHANGE]), margin))
+        out.append((now, p, margin))
         now += TICK
     return out
 
