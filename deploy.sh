@@ -2,6 +2,7 @@
 # Deploys everything from AWS CloudShell: ./deploy.sh
 # Running it again updates the app and keeps the email address and alert code.
 # To change them: EMAIL=you@example.com ALERT_CODE=at-least-12-chars ./deploy.sh
+# To add or change the RailCore key: read -rs RAILCORE_KEY; export RAILCORE_KEY; ./deploy.sh
 set -euo pipefail
 cd "$(dirname "$0")"
 export AWS_DEFAULT_REGION=ap-south-1 AWS_REGION=ap-south-1 AWS_PAGER=""
@@ -10,10 +11,13 @@ STACK=agli-train
 params=()
 if ! aws cloudformation describe-stacks --stack-name "$STACK" >/dev/null 2>&1; then
   [ -n "${EMAIL:-}" ] || read -rp "Email address for alerts: " EMAIL
+  [ -n "${RAILCORE_KEY:-}" ] || read -rsp "RailCore key for live trains (Enter to skip): " RAILCORE_KEY
+  echo
   ALERT_CODE=${ALERT_CODE:-$(python3 -c 'import secrets; print(secrets.token_hex(8))')}
 fi
 [ -z "${EMAIL:-}" ] || params+=("Email=$EMAIL")
 [ -z "${ALERT_CODE:-}" ] || params+=("AlertCode=$ALERT_CODE")
+[ -z "${RAILCORE_KEY:-}" ] || params+=("RailcoreKey=$RAILCORE_KEY")
 
 # No "sam build": the code uses only the standard library and the boto3 that Lambda provides.
 sam deploy --template-file template.yaml --stack-name "$STACK" --resolve-s3 --capabilities CAPABILITY_IAM \

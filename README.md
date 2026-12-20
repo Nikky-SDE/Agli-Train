@@ -27,6 +27,11 @@ There is no trained model and no AI service. The app counts what happened on rea
 
 A replay uses only nights before the one being replayed.
 
+## Live and replay
+
+- **Tonight, live** follows tonight's 12003 and 20156 through the [RailCore API](https://railcore.tech/docs). The watcher asks every 10 minutes, only while somebody is watching, and at most 80 times a day. One set of requests serves every passenger. If the feed stops answering for 25 minutes, the page says "Lost contact".
+- **Replay** plays a real past night at one minute per second, so the whole story can be seen at any hour.
+
 ## Does it work?
 
 The rule was set on winter 2023–24 and tested on winter 2024–25 (88 nights, 9 missed connections, 15 minute change, 20156 on time).
@@ -46,6 +51,7 @@ Reproduce it with `python3 analysis/backtest.py`.
 ```
 EventBridge Scheduler (1 min) -> Watcher Lambda -> DynamoDB
                                         |-> SNS email, once per alert
+                                        |<- RailCore API, live reports
 Amplify (page) -> API Gateway -> API Lambda -> DynamoDB
 ```
 
@@ -62,6 +68,8 @@ python3 -m unittest discover -s tests
 
 Emails are printed in the terminal. The local alert code is `local`.
 
+For live trains, create a free RailCore key and put `RAILCORE_KEY=...` in a file named `.env`. Git ignores that file.
+
 ## Deploy to AWS
 
 Open CloudShell in `ap-south-1`, clone this repository and run:
@@ -70,11 +78,12 @@ Open CloudShell in `ap-south-1`, clone this repository and run:
 ./deploy.sh
 ```
 
-It asks for an email address, then prints the page address and an alert code. Only trips started with that code send email. Click the confirmation link AWS sends. If the very first deploy fails, run `sam delete --stack-name agli-train --region ap-south-1` before trying again. The same command removes everything afterwards.
+It asks for an email address and an optional RailCore key, then prints the page address and an alert code. Only trips started with that code send email. Click the confirmation link AWS sends. If the very first deploy fails, run `sam delete --stack-name agli-train --region ap-south-1` before trying again. The same command removes everything afterwards.
 
 ## Limits
 
-- One connection, replayed from real past nights. It is not live tracking.
+- One connection only. Live reports come from a third party and can be late, missing or wrong. Confirm with the station.
+- The history is from winter nights, so live chances are meant for December to February.
 - History comes from a third party and covers few winters.
 - We have no record of when 20156 really left New Delhi, so we assume it was on time.
 - Change times are our estimates, not measurements.
@@ -83,4 +92,5 @@ It asks for an email address, then prints the page address and an alert code. On
 
 ## Credits
 
+- Live reports: [RailCore](https://railcore.tech), free plan, for evaluation and personal projects. RailCore is not affiliated with Indian Railways.
 - Run history: [yadavsaurabh/indian-railways-runs](https://huggingface.co/datasets/yadavsaurabh/indian-railways-runs), GPL-3.0. This project uses the same licence.

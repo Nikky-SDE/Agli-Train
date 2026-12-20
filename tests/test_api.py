@@ -61,7 +61,7 @@ class Api(unittest.TestCase):
 
     def test_health(self):
         self.store.set_last_run(5)
-        self.assertEqual(self.call("GET", "/health"), (200, {"lastWatcherRun": 5}))
+        self.assertEqual(self.call("GET", "/health"), (200, {"lastWatcherRun": 5, "live": False}))
 
 
 if __name__ == "__main__":

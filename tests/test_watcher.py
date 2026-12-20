@@ -12,7 +12,7 @@ import watcher
 
 
 def new_trip(night, email=True):
-    return {"id": "t", "night": night, "change": "luggage", "email": email, "created": 0, "skipped": 0,
+    return {"id": "t", "night": night, "date": sources.NIGHTS[night]["date"], "change": "luggage", "email": email, "created": 0, "skipped": 0,
             "checked": sources.START - 1, "latch": core.NEW_LATCH}
 
 

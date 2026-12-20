@@ -12,6 +12,14 @@ Parameters:
     NoEcho: true
     MinLength: 12
     Description: Only trips started with this code send email.
+  RailcoreKey:
+    Type: String
+    NoEcho: true
+    Default: ""
+    Description: Optional RailCore API key. Without it the app offers replay nights only.
+
+Conditions:
+  HasLive: !Not [!Equals [!Ref RailcoreKey, ""]]
 
 Globals:
   Function:
@@ -61,6 +69,7 @@ Resources:
       Environment:
         Variables:
           ALERT_CODE: !Ref AlertCode
+          LIVE: !If [HasLive, "on", ""]
       Policies:
         - Statement:
             - Effect: Allow
@@ -81,6 +90,7 @@ Resources:
       Environment:
         Variables:
           TOPIC: !Ref Topic
+          RAILCORE_KEY: !Ref RailcoreKey
       Policies:
         - Statement:
             - Effect: Allow

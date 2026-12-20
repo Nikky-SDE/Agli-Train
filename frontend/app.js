@@ -54,6 +54,7 @@ async function refresh(method = "GET", body) {
     problem();
     $("trip").classList.remove("stale");
     show(trip);
+    if (trip.mode === "live") wait = 20000;
     if (trip.state === "Departed") {
       // The watcher runs once a minute, so its last alert can arrive after the clock stops.
       if (Date.now() - (refresh.ended ??= Date.now()) > 120000) return;
@@ -81,7 +82,12 @@ function show(t) {
   $("start").hidden = true;
   $("trip").hidden = false;
   $("date").textContent = new Date(`${t.night}T00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  const live = t.mode === "live";
+  $("kind").textContent = live ? "Live reports" : "Replay of a real night";
+  $("about").textContent = live ? "From RailCore. Confirm with the station." : "Not a live train.";
+  $("pace").textContent = !live ? ", one minute passes each second." : t.checkedAt === null ? ". Not checked yet." : `. Last checked ${clock(t.checkedAt)}.`;
   $("clock").textContent = clock(t.now);
+  $("skip").hidden = live;
   $("skip").disabled = t.state === "Departed";
   $("change-now").value = t.change;
   $("platforms").textContent = `Usually platform ${t.platforms[0]} to platform ${t.platforms[1]}. Check the station boards.`;
@@ -193,6 +199,14 @@ $("stop").onclick = async () => {
     timer = setTimeout(refresh, 3000);
   }
 };
+
+call("GET", "/health").then(health => {
+  if (!health.live) return;
+  const option = make("option", "Tonight, live");
+  option.value = "live";
+  $("night").prepend(option);
+  $("night").value = "live";
+}).catch(() => {}); // replay still works, and starting a trip reports any real problem
 
 if (/^#[\w-]{16}$/.test(location.hash)) {
   tripId = location.hash.slice(1);

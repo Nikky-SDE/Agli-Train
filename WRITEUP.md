@@ -14,6 +14,8 @@ Agli Train answers that for one real connection: 12003 from Lucknow into New Del
 
 **What we learned.** Our first count of missed nights was too high, because the data measured delay against an old timetable and listed some dates twice. Checking the clock times fixed it. Testing also showed that feeds often skip a station, so silence alone is not a good reason to alarm someone.
 
-**Next.** Live reports, more connections, and Hindi.
+**Live or replay.** It can follow tonight's trains through the RailCore API, or replay a real past night so the full story can be seen at any hour.
+
+**Next.** More connections, and Hindi.
 
 Built with Python, plain HTML and JavaScript.

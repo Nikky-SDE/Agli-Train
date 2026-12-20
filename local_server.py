@@ -2,6 +2,7 @@
 
 Run: python3 local_server.py, then open http://localhost:8000
 Email alerts are printed here. The alert code is "local".
+For live trains put RAILCORE_KEY=... in a file named .env next to this one.
 """
 import functools
 import http.server
@@ -14,6 +15,13 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "backend"))
 os.environ.setdefault("ALERT_CODE", "local")
+if (ROOT / ".env").exists():
+    for line in (ROOT / ".env").read_text().splitlines():
+        name, found, value = line.partition("=")
+        if found and name.strip() == "RAILCORE_KEY":
+            os.environ["RAILCORE_KEY"] = value.strip().strip("\"'")
+if os.environ.get("RAILCORE_KEY"):
+    os.environ["LIVE"] = "on"
 import api
 import store
 import watcher

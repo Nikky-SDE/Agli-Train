@@ -8,6 +8,7 @@ import secrets
 import time
 
 import core
+import live
 import sources
 import store as stores
 
@@ -39,27 +40,38 @@ def choice(body, field, allowed):
 
 
 def view(store, trip, real):
-    now = sources.replay_now(trip, real)
-    table = sources.TIMETABLE
-    seen = sources.reports_at(trip["night"], now)
+    table, is_live = sources.TIMETABLE, trip["night"] == "live"
+    if is_live:
+        run = store.get_live()
+        now = live.minute(trip["date"], real)
+        result = live.look(trip, now, run)
+        seen = run["trains"].get(live.FIRST, {}).get("reports", {}) if run and run["date"] == trip["date"] else {}
+    else:
+        now = sources.replay_now(trip, real)
+        result, seen = sources.look(trip, now), sources.reports_at(trip["night"], now)
     route = [{"stop": s, "name": table["names"][s], "due": table["first"]["stops"][s]["arrive"],
               "arrived": seen.get(s)} for s in table["order"]]
-    return {"tripId": trip["id"], "mode": "replay", "night": sources.NIGHTS[trip["night"]]["date"],
+    return {"tripId": trip["id"], "mode": "live" if is_live else "replay", "night": trip["date"],
             "change": trip["change"], "changeMinutes": core.CHANGES[trip["change"]], "email": trip["email"],
             "first": table["first"]["train"], "second": table["second"]["train"],
             "hub": table["names"][table["hub"]], "destination": table["names"][table["destination"]],
             "platforms": [table[t]["stops"][table["hub"]]["platform"] for t in ("first", "second")],
-            "route": route, "alerts": store.alerts(trip["id"]), **sources.look(trip, now)}
+            "route": route, "alerts": store.alerts(trip["id"]), **result}
 
 
 def create(store, body, real):
-    night, change = choice(body, "night", sources.NIGHTS), choice(body, "change", core.CHANGES)
+    night, change = choice(body, "night", [*sources.NIGHTS, "live"]), choice(body, "change", core.CHANGES)
     code, secret = body.get("alertCode") or "", os.environ.get("ALERT_CODE", "")
     if not isinstance(code, str):
         raise Refused(400, "alertCode must be text")
     if code and not (secret and hmac.compare_digest(code.encode(), secret.encode())):
         raise Refused(403, "That alert code is not right. Leave it empty to continue without email.")
-    trip = {"id": secrets.token_urlsafe(12), "night": night, "change": change, "email": bool(code),
+    date = live.today(real) if night == "live" else sources.NIGHTS[night]["date"]
+    if night == "live" and not os.environ.get("LIVE"):
+        raise Refused(400, "Live reports are not set up here. Choose a replay night.")
+    if night == "live" and live.minute(date, real) >= live.departure(None):
+        raise Refused(409, "Tonight's train has left. Choose a replay night, or come back tomorrow.")
+    trip = {"id": secrets.token_urlsafe(12), "night": night, "date": date, "change": change, "email": bool(code),
             "created": real, "skipped": 0, "checked": sources.START - 1, "latch": core.NEW_LATCH}
     store.create(trip)
     return trip
@@ -76,6 +88,8 @@ def change_trip(store, trip_id, body):
         trip = store.get(trip_id)
         if not trip:
             raise Refused(404, "Trip not found")
+        if skip and trip["night"] == "live":
+            raise Refused(400, "A live trip cannot skip ahead")
         trip = {**trip, "change": new or trip["change"], "skipped": trip["skipped"] + skip}
         if store.update(trip):
             return trip
@@ -85,7 +99,7 @@ def change_trip(store, trip_id, body):
 def route(store, event, real):
     method, path = event["requestContext"]["http"]["method"], event["rawPath"].rstrip("/")
     if (method, path) == ("GET", "/health"):
-        return 200, {"lastWatcherRun": store.get_last_run()}
+        return 200, {"lastWatcherRun": store.get_last_run(), "live": bool(os.environ.get("LIVE"))}
     if (method, path) == ("POST", "/trips"):
         return 201, view(store, create(store, read_body(event), real), real)
     match = re.fullmatch(r"/trips/([\w-]{16})", path)

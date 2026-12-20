@@ -62,7 +62,7 @@ class Assess(unittest.TestCase):
 
     def test_cancelled_overrides_everything(self):
         for now in (1010, 1390, 1500):
-            self.assertEqual(look({"CNB": 1008}, now, disrupted="cancelled")["state"], "Disrupted")
+            self.assertEqual(look({"CNB": 1008}, now, disrupted="12003 is cancelled")["state"], "Disrupted")
 
     def test_silence_never_improves_the_chance(self):
         for stop in TIMETABLE["order"][:-1]:

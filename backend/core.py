@@ -103,8 +103,13 @@ def find_backups(timetable, departure, ready):
     return sorted(found, key=lambda b: b["arrive"])
 
 
-def assess(nights, timetable, reports, now, change="luggage", disrupted=None, departure=None):
-    """Everything the passenger sees at one moment. `reports` is {stop: arrival minute}."""
+def assess(nights, timetable, reports, now, change="luggage", disrupted=None, departure=None,
+           heard=None, lost=None):
+    """Everything the passenger sees at one moment. `reports` is {stop: arrival minute}.
+
+    `heard` is when the reports were collected: silence after that proves nothing.
+    """
+    heard = now if heard is None else heard
     stops, names = timetable["order"], timetable["names"]
     first, second, hub = timetable["first"], timetable["second"], timetable["hub"]
     departure = second["stops"][hub]["depart"] if departure is None else departure
@@ -121,10 +126,12 @@ def assess(nights, timetable, reports, now, change="luggage", disrupted=None, de
         return {**out, "state": state, "reason": reason}
 
     if disrupted:
-        return say("Disrupted", f"A train is {disrupted}. Check official updates before you travel on.")
+        return say("Disrupted", f"{disrupted}. Check official updates before you travel on.")
     if now >= departure:
         return say("Departed", f"{second['train']} was due to leave at {clock(departure)}. See the later trains.")
-    arrivals = possible_arrivals(nights, stops, reports, now)
+    if lost:
+        return say("Lost contact", lost)
+    arrivals = possible_arrivals(nights, stops, reports, heard)
     if arrivals is None:
         since = f"since {names[last]}" if last else f"from {first['train']} yet"
         return say("Lost contact", f"No report {since}. We cannot give a chance. Check station information.")
@@ -132,7 +139,7 @@ def assess(nights, timetable, reports, now, change="luggage", disrupted=None, de
     arrivals = sorted(arrivals)
     tenth = len(arrivals) // 10
     p = chance(arrivals, departure, changes) if last == hub else silent_chance(
-        nights, stops, reports, now, departure, changes)
+        nights, stops, reports, heard, departure, changes)
     sure = reported_chance(nights, stops, reports, departure, changes)
     out.update(chance=p, chanceText=percent(p), arrivals=arrivals, confirmed=sure is not None and sure < RISK_BELOW,
                spread=[arrivals[tenth], round(statistics.median(arrivals)), arrivals[-1 - tenth]])
@@ -142,7 +149,7 @@ def assess(nights, timetable, reports, now, change="luggage", disrupted=None, de
     if last in (before, hub):
         out["decideBy"] = now
     else:
-        due = [n[before] for n in fitting_nights(nights, stops, reports, now) if before in n]
+        due = [n[before] for n in fitting_nights(nights, stops, reports, heard) if before in n]
         out["decideBy"] = min(departure, max(now, round(statistics.median(due)))) if due else now
 
     if last == hub:

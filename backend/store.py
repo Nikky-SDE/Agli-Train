@@ -9,7 +9,7 @@ KEEP = 2 * 24 * 3600
 
 class MemoryStore:
     def __init__(self):
-        self.trips, self.alerts_by_trip, self.watched, self.last_run = {}, {}, set(), None
+        self.trips, self.alerts_by_trip, self.watched, self.last_run, self.live = {}, {}, set(), None, None
         self.lock = threading.Lock()
 
     def create(self, trip):
@@ -66,6 +66,15 @@ class MemoryStore:
 
     def get_last_run(self):
         return self.last_run
+
+    def set_live(self, run):
+        self.live = copy.deepcopy(run)
+
+    def get_live(self):
+        return copy.deepcopy(self.live)
+
+    def clear_live(self):
+        self.live = None
 
 
 class DynamoStore:
@@ -139,6 +148,16 @@ class DynamoStore:
     def get_last_run(self):
         item = self.table.get_item(Key={"pk": "HEALTH", "sk": "WATCHER"}).get("Item")
         return json.loads(item["data"]) if item else None
+
+    def set_live(self, run):
+        self.table.put_item(Item={"pk": "LIVE", "sk": "RUN", "data": json.dumps(run)})
+
+    def get_live(self):
+        item = self.table.get_item(Key={"pk": "LIVE", "sk": "RUN"}, ConsistentRead=True).get("Item")
+        return json.loads(item["data"]) if item else None
+
+    def clear_live(self):
+        self.table.delete_item(Key={"pk": "LIVE", "sk": "RUN"})
 
 
 def from_environment():

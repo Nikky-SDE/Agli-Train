@@ -19,11 +19,11 @@
   <form id="start">
     <p class="trip"><strong>12003</strong> Lucknow to New Delhi, due 22:35<br>
       then <strong>20156</strong> New Delhi to Indore, leaves 23:25</p>
-    <label for="night">Replay a real winter night</label>
+    <label for="night">Which night?</label>
     <select id="night">
-      <option value="missed">31 December 2023</option>
-      <option value="gap">3 January 2024</option>
-      <option value="smooth">10 February 2025</option>
+      <option value="missed">Replay 31 December 2023</option>
+      <option value="gap">Replay 3 January 2024</option>
+      <option value="smooth">Replay 10 February 2025</option>
     </select>
     <fieldset>
       <legend>How fast can you change trains?</legend>
@@ -38,9 +38,9 @@
   </form>
 
   <div id="trip" hidden>
-    <section class="replay" aria-label="Replay">
-      <p><strong>Replay of a real night</strong>, <span id="date"></span>. Not a live train.<br>
-        Clock: <strong id="clock"></strong>, one minute passes each second.</p>
+    <section class="replay" aria-label="Trip">
+      <p><strong id="kind"></strong>, <span id="date"></span>. <span id="about"></span><br>
+        Clock: <strong id="clock"></strong><span id="pace"></span></p>
       <div class="buttons">
         <button type="button" id="skip">Skip 30 min</button>
         <button type="button" id="stop">Stop watching</button>
